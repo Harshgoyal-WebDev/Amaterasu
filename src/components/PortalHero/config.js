@@ -55,14 +55,21 @@ export const PARALLAX = {
  * a marker with `true` is a rest point (the camera eases to a stop there).
  *
  *   screens:  hero 2.4 · approach 2.4 · crossing 0.8 · fall 5.5 ·
- *             arrival 2.2 · after the boulder 4
+ *             arrival 2.2 · after the boulder 2.6 ·
+ *             (chapter 02, the island — see ISLAND) out of the tunnel 0.9 ·
+ *             in over the rim 1.1 · settling over the stream 0.8 · the doors 11.7 ·
+ *             down into the pond, to the particle cube 5
+ *
+ * Keys are in *screens* (viewport heights of scrolling), so each stage keeps
+ * its length when the journey grows; `scrollLength` is the last key.
  *
  * Coordinates: the portal opening is x ±1.7, y 0–6.7, rim z -11.45 → -12.95;
  * the back wall has a matching hole and nothing lies beyond z -14.2, so the
  * tunnel and boulder live in that void.
  */
 export const JOURNEY = {
-  scrollLength: 17.3, // viewport heights of scrolling for the whole journey
+  // scrollLength (viewport heights of scrolling for the whole journey) is the
+  // last key, set below
   scrub: 1.2, // s the camera trails the scroll (smoothing on top of Lenis)
   path: [
     [0, 0.9, 5.5], // 0  hero shot (CAMERA.position)
@@ -87,26 +94,33 @@ export const JOURNEY = {
     glide: 10, // m level before the stop
     boulderDistance: 6.65, // m from the stop to the boulder's front
     past: 9, // m level past the boulder
-    after: 24, // m of dive after it (until the next section)
+    after: 14, // m on after it, to the end of the rock tunnel (then ISLAND.approach)
+    diveAfter: 0, // ° of dive after the boulder (0 = straight on, level: no fall)
     sway: 0.55, // m: gentle left/right drift while diving
     swayLength: 46, // m per sway
   },
-  /** [scroll progress, marker, rest?] — stage borders. */
+  /** [screens of scrolling, marker, rest?] — stage borders. */
   keys: [
     [0, "start"],
-    [0.139, "heroEnd"],
-    [0.277, "portalFront"],
-    [0.324, "voidStart"],
-    [0.642, "emerge"], // boulder emerging (20 m before the stop)
-    [0.769, "stop", true], // in front of the boulder: scroll locks until it breaks
-    [1, "end"],
+    [2.405, "heroEnd"],
+    [4.792, "portalFront"],
+    [5.605, "voidStart"],
+    [11.107, "emerge"], // boulder emerging (20 m before the stop)
+    [13.304, "stop", true], // in front of the boulder: scroll locks until it breaks
+    [15.9, "tubeEnd"], // the end of the rock tunnel
+    // chapter 02 — the Temporal Island
+    [16.8, "exit"], // levelled out of the dive, low, the island ahead at eye level
+    [17.9, "flare"], // the short glide in over the island's rim ends: settle down
+    [18.7, "streamStart"], // low over the stream, the doors ahead
+    [30.4, "corridorEnd"], // past the last door: the stream opens into the pond
+    [35.4, "contact"], // sunk slowly into the pond, at rest before the particle cube (the end)
   ],
   portalFocus: [0, 3.0, -12.2], // looked at during the hero / approach
   lookAhead: 12, // m: how far down the path the camera looks while moving (longer = steadier)
-  /** Scroll ranges of each stage (for effects). */
-  stages: { approach: [0.139, 0.277], crossing: [0.277, 0.324], fall: [0.324, 0.642], arrival: [0.642, 0.769], after: [0.769, 1] },
+  /** Screen ranges of each stage (for effects). */
+  stages: { approach: [2.405, 4.792], crossing: [4.792, 5.605], fall: [5.605, 11.107], arrival: [11.107, 13.304], after: [13.304, 15.9] },
   /** Stop scrolling inside the tunnel → it glides on (to the boulder, then on to the end). */
-  autoScroll: { delay: 0.6, screensPerSecond: 1.3 }, // delay: s after your last scroll input
+  autoScroll: { enabled: false, delay: 0.6, screensPerSecond: 1.3 }, // delay: s after your last scroll input
   /** heroState.fx values reached during the hero part (1 = at rest). */
   effects: {
     awaken: 1, // web nodes brighten, more filaments carry pulses
@@ -121,12 +135,13 @@ export const JOURNEY = {
   /** Fog density per stage (exp²): the corridor, the fall, the arrival. */
   fog: { arrival: 0.012 }, // (the fall's fog: VOID.fog)
   /** Cursor parallax per stage (0..1). */
-  parallax: { tunnel: 0.25, arrival: 0.35 },
+  parallax: { tunnel: 0.25, arrival: 0.35, island: 0.45 },
 };
+JOURNEY.scrollLength = JOURNEY.keys[JOURNEY.keys.length - 1][0];
 
 /** Distortion as the camera passes through the portal (peaks inside the rim). */
 export const WARP = {
-  halfWidth: 0.025, // scroll progress either side of the peak
+  halfWidth: 0.4325, // screens of scrolling either side of the peak
   stretch: 0.11, // radial stretch towards the edges
   chromatic: 0.012, // RGB split (uv), strongest at the edges
   blur: 0.05, // radial blur length
@@ -139,26 +154,30 @@ export const WARP = {
  * ("Tunnel"). Structure (counts, placement) is in TUNNEL and rebuilds.
  */
 export const VOID = {
-  bank: 6, // ° the camera leans into each sway of the dive
+  bank: 2, // ° the camera leans into each sway of the dive
+  sway: 0.25, // m: the camera's gentle left/right drift while diving (0 = straight down the tunnel)
+  swayLength: 60, // m of fall per sway (longer = slower, calmer)
+  swayLook: 0, // 0 = looks straight down the tunnel's axis (no swinging); 1 = looks along its own swaying path
+  parallax: 0.15, // cursor drift of the camera while falling (0..1)
   peek: 0.35, // brightness of the void glimpsed through the portal before crossing
-  nebula: 0.28, // the cloudy backdrop around the fall (kept dark)
-  nebulaColor: "#1E0844",
-  nebulaGlow: "#6A2FD0",
+  nebula: 0.53, // the cloudy backdrop around the fall (kept dark)
+  nebulaColor: "#04000B",
+  nebulaGlow: "#17003E",
   fill: 0.18, // soft violet fill light on the rocks
-  fog: 0.022, // exp² fog density while falling
+  fog: 0.02, // exp² fog density while falling
   light: 190, // violet light travelling with the camera
   lightDistance: 30,
   lightColor: "#9440FF",
-  crackGlow: 1, // × each rock type's crack emission
-  spin: 1, // × all rock rotation
-  spinX: 0.12, // rad/s tumbling top-over-bottom (× each rock's own factor 0.5–1.5, ± direction)
-  spinY: 0.12, // rad/s turning side to side
-  spinZ: 0.5, // rad/s rolling in the screen plane (around the line of fall)
-  dust: 2.2,
+  crackGlow: 3.94, // × each rock type's crack emission
+  spin: 0.52, // × all rock rotation
+  spinX: 2, // rad/s tumbling top-over-bottom (× each rock's own factor 0.5–1.5, ± direction)
+  spinY: 0, // rad/s turning side to side
+  spinZ: 0, // rad/s rolling in the screen plane (around the line of fall)
+  dust: 3.88,
   dustColor: "#8B2EFF",
-  dustShutter: 0.07, // s of "exposure": how far motes smear with the camera's speed
-  dustMaxStretch: 4, // m, longest smear
-  smoke: 0.45,
+  dustShutter: 0.04, // s of "exposure": how far motes smear with the camera's speed
+  dustMaxStretch: 2.56, // m, longest smear
+  smoke: 2,
   smokeColor: "#5B1CC4",
   chromatic: 0.004, // RGB split on the screen edges, always on in the void
   speedChromatic: 0.006, // extra RGB split while moving
@@ -229,8 +248,215 @@ export const BOULDER = {
   },
   /** Cracks lighting up from the centre as skills are uncovered. */
   crack: { color: "#A15CFF", glow: 1.8, seams: 3, reach: 5.2, centre: [0, 1.8, 1.0] }, // reach: m at 100%
+  engrave: 0.012, // m: how deep the logos and names are carved into the stone
+  engraveShade: 0.55, // how dark the carving's floor and walls are (in shadow)
   /** After the last skill: the boulder bursts and the scroll carries on. */
-  burst: { delay: 0.7, hold: 2.2, speed: [3.5, 7], drag: 1.1, spin: [1.2, 3.2], minRadius: 4 }, // hold: s to watch it before the scroll carries on
+  burst: { delay: 0.7, hold: 2.2, speed: [3.5, 7], drag: 1.1, spin: [1.2, 3.2], minRadius: 4, depth: [-16, 5] }, // depth: m along the tunnel the pieces spread to (− = on ahead, + = back towards the camera) // hold: s to watch it before the scroll carries on
+};
+
+/**
+ * Chapter 02 — the Temporal Island. Past the rock tunnel the dive levels out
+ * into open space: a floating island with a stream running down its middle,
+ * frosted-glass project doors on both banks, and the contact portal at the
+ * stream's end. Layout here is structural (rebuilt on reload); the look is
+ * live in ISLAND_LOOK (Leva "Tunnel" panel → Island).
+ *
+ * Island coordinates: u = metres downstream from where the camera settles
+ * over the stream (u 0), x across (as in world space), y above the water.
+ * The island is placed by the camera path (journeyPath.js → island).
+ */
+export const ISLAND = {
+  /** The camera's way down to the island, in metres along the path. */
+  approach: {
+    exitTip: 32, // m to level out of the dive into a gentle glide
+    cruise: 64, // m of glide, low, in over the island's rim (it comes up at eye level)
+    cruiseAngle: 3, // ° the glide descends (shallow: the island comes up at eye level)
+    flare: 30, // m to settle level, low over the stream
+  },
+  streamLength: 209, // m along the stream from u 0 to the camera's rest, under water before the cube
+  corridor: 176, // m along the stream to just past the last door (a pace key: the doors pass slowly)
+  sink: 7, // m below the water the camera comes to rest (it sinks in at the end)
+  skim: 0.9, // m above the water it lowers to while passing the last doors…
+  skimFrom: 100, // …starting at this u (then it slips under once over the pond's deep water)
+  straightUntil: 10, // u: the stream runs straight in from the rim (a straight way in), meandering after
+  eye: 2.3, // m above the water while following the stream
+  bob: 0.35, // m: gentle rise and fall of the camera over the stream
+  lookAhead: 30, // m: the camera looks further ahead on the island (calmer)
+  vista: 0.45, // how much the reveal glide looks towards the far end of the island
+  glance: 0.38, // how much the camera turns towards each door as it passes (0..1)
+  fov: 1.1, // × field of view on the island (a wider, more cinematic lens)
+  far: 1100, // m: the camera's far plane over the island (the whole island, its mountains and sky)
+  /** Island extents (island coordinates) and its edge. */
+  bounds: { x: [-125, 125], u: [-85, 345] },
+  edge: { x: 112, u: [-72, 330], drop: 48 }, // superellipse rim; m the cliffs fall
+  grid: { high: 1.25, low: 2.1 }, // m between terrain vertices per quality tier
+  /** The stream: a gentle meander of varying width, widening into a pool at the portal. */
+  stream: {
+    meander: [[11, 0.016, 0.6], [4.5, 0.038, 2.1], [1.2, 0.1, 4.0]], // [amplitude m, frequency rad/m, phase] — the camera follows it
+    width: 7.5, // m (± the variation below)
+    widthVariation: [[1.4, 0.033, 1.0], [0.7, 0.091, 0.3]],
+    pool: { u: 226, radius: 30, along: 56, start: 168, depth: 16 }, // m: the deep oval pond the particle cube floats in (radius across, along the stream)
+  },
+  /** Project doors, alternating banks (count = PROJECTS in content.js). */
+  doors: {
+    first: 32, // u of the first door
+    spacing: 32, // m between doors along the stream
+    size: [3.3, 5.5, 0.72], // m: width, height, depth of the slab
+    inset: 0.34, // m of clear glass around the image inside
+    bank: 4.2, // m from the water's edge to the door's platform
+    grow: [46, 22], // m before the door (along the stream) its platform starts rising, and the door is fully grown
+    yaw: 0.52, // rad turned towards the stream (± per door)
+    mobileInward: 0.6, // narrow screens: doors move this share closer to the stream
+  },
+  /** The end: a cube made of particles, floating over the pond (cursor / touch stirs it like a fluid). */
+  crystal: {
+    lift: -6.8, // m: its centre (below the water: it floats in the pond)
+    cube: 5, // m: the cube's side
+    height: 9, // m: its overall reach (glow, bounds, how far the cursor stirs it)
+    particles: { high: 256, low: 128 }, // simulation texture size (256² = 65k particles)
+  },
+  /** Rocky dressing. */
+  spires: { count: 150, height: [6, 42], clear: 11 }, // clear: m kept free around the stream
+  mountains: { count: 26, height: [40, 95] },
+  rocks: { count: 120, scale: [0.6, 2.4] },
+  asteroids: { count: 46, scale: [2.5, 9] }, // drifting in the open space before the island
+  crystals: { clusters: 70 },
+  motes: 1800, // floating particles (× quality)
+  mist: 34, // low mist banks along the stream
+  clouds: 26, // cloud banks the camera flies out through
+  seed: 2026,
+  layer: 2, // the stream's reflection renders this layer
+};
+
+/** The planet in the island's sky — live (Leva "Tunnel" → Planet). Brightness: ISLAND_LOOK.planet. */
+export const PLANET = {
+  size: 0.33, // angular radius (rad)
+  azimuth: 26, // ° right of straight ahead
+  elevation: 13, // ° above the horizon
+  phase: 0.71, // 0 = lit full-face … 1 = lit from behind (a thin crescent)
+  lightRoll: 211, // ° which side the light comes from
+  colorA: "#01004B", // cloud bands
+  colorB: "#0C0034",
+  colorC: "#30176C", // bright storms
+  bands: 1.6,
+  turbulence: 0.99,
+  spin: 0.01, // turns per second of the cloud drift
+  atmosphereColor: "#6400D8",
+  atmosphere: 1.5,
+  halo: 4,
+  rings: 0.98,
+  ringTilt: 10, // ° the rings are tipped towards us
+  ringRoll: 22.5, // ° their slant on screen
+  ringInner: 1, // × the planet's radius
+  ringOuter: 2.31,
+  ringColor: "#8000EF",
+};
+
+/**
+ * The doors — clear ice-glass (three's physical transmission, no glow) with
+ * the project frozen inside: live (Leva "Tunnel" → Door glass).
+ */
+export const DOOR_GLASS = {
+  transmission: 1, // 1 = glass, 0 = an opaque slab
+  frost: 0.5, // roughness of the frosty cracks / patches (the clear ice stays ~6% of this)
+  thickness: 1.3, // m of glass the light passes through (how much it bends)
+  ior: 1.65, // index of refraction (glass 1.5, crystal ~2)
+  dispersion: 4.5, // rainbow fringes (8-sample spectral)
+  iceDistortion: 0.55, // how strongly the melted, cracked surface bends what's inside
+  iceScale: 0.55, // size of the ice pattern (higher = finer cracks)
+  tint: "#FFFFFF", // the glass's own colour
+  attenuationColor: "#F2EEFF", // the colour it takes on through its depth
+  attenuationDistance: 8, // m (smaller = more tinted)
+  specular: 1, // highlights
+  clearcoat: 1, // a polished wet layer over the ice
+  clearcoatRoughness: 0.04,
+  iridescence: 0.15, // a faint oily rainbow on the surface
+  reflections: 1.5, // the studio HDRI's reflections
+  imageBrightness: 1.5, // the project inside
+  imageVignette: 0.35, // its edges fade into the dark (so the glass around it reads clear)
+  resolution: 0.75, // × screen resolution of the transmission buffer (lower = faster, softer)
+  platformLight: 1.2, // the thin light under each step of the platforms
+  platformLightColor: "#8B5CFF",
+};
+
+/** The particle cube in the pond — live (Leva "Tunnel" → Crystal). Shape: ISLAND.crystal. */
+export const CRYSTAL = {
+  size: 1.1, // × its size
+  spin: 0.04, // rad/s it turns
+  breath: 0.025, // slow swell
+  bob: 0.25, // m it floats up and down
+  particleSize: 0.07, // m
+  brightness: 1.4,
+  colorDeep: "#5E0A92",
+  colorMid: "#B82EF0",
+  colorEdge: "#E58BFF",
+  colorHot: "#FCEBFF", // stirred particles
+  stirGlow: 1, // how much stirred particles light up
+  spring: 1.6, // pull back into shape (lower = stays stirred longer)
+  damping: 1.5, // lower = longer, more fluid glides
+  flow: 0.25, // idle drift
+  cursorRadius: 2.2, // m around the cursor that it reaches
+  push: 34, // pushes particles away from the cursor
+  swirl: 26, // spins them round it (a vortex)
+  drag: 3, // carries them along with the cursor's motion
+  halo: 0.25, // soft glow around it
+  light: 1.2, // its light on the water and banks
+};
+
+/** The island's look — live (Leva "Tunnel" → Island). */
+export const ISLAND_LOOK = {
+  fog: 0, // exp² fog density over the island
+  fogColor: "#22003B",
+  revealFog: 0, // denser while the island first appears out of the clouds
+  sky: 0.67, // brightness of the sky dome
+  skyZenith: "#030208",
+  skyHorizon: "#000000",
+  skyGlow: "#873BFF",
+  nebula: 3,
+  stars: 1.51,
+  planet: 1.14,
+  moon: 0.37, // the island's key light (from behind, giving rims)
+  moonColor: "#5C00FF",
+  fill: 0.23, // soft violet fill (the hemisphere light)
+  fillSky: "#3A2378",
+  fillGround: "#06040C",
+  terrain: "#0E0B16",
+  doorLight: 1, // violet light the crystal throws on the ground and water
+  water: 1, // reflection strength
+  waterColor: "#05030C",
+  flow: 0.55, // m/s the stream flows towards the portal
+  portalColor: "#873BFF", // the violet of the doors' and crystal's light
+  crystal: 8,
+  crystalColor: "#8B3DFF",
+  motes: 1.52,
+  mist: 0.27,
+  clouds: 2.48,
+  // under the pond's surface (the end)
+  underwaterFog: 0.05, // exp² fog density under water
+  underwaterColor: "#0C0828",
+  caustics: 1.3, // rippling light on the pond's bed
+  causticColor: "#9C7BFF",
+  shafts: 0.55, // light shafts falling through the water
+  plankton: 1, // specks drifting in the water
+};
+
+/**
+ * The soundtrack: a generative, futuristic space score synthesised live with
+ * Web Audio (audio/portalMusic.js — no files). Off until the visitor turns it
+ * on (browsers need a click); it follows the journey: muffled in the
+ * corridor, opening up through the portal, a pulse in the fall, wide over
+ * the island, with low impacts at the big moments.
+ */
+export const SOUND = {
+  volume: 0.6,
+  bpm: 84, // the arpeggio's pulse
+  chordBars: 4, // bars per chord
+  space: 0.85, // reverb
+  pulse: 0.8, // arpeggio level (scaled by the journey)
+  shimmer: 0.18, // glass bells per second
+  impacts: 1, // low booms at the portal crossing, the boulder bursting, the island reveal
+  fadeIn: 3,
+  fadeOut: 1.6,
 };
 
 /** Objects rendered into the water reflection are also put on this layer. */
@@ -422,7 +648,7 @@ export const POST = {
 /** Sections the Leva panel edits / "Copy config" exports. */
 export const LIVE_SECTIONS = ["PARTICLES", "FLUID", "DISTORTION", "NETWORK", "GATE", "VIOLET", "LIGHTS", "STONE", "WATER", "ATMOSPHERE", "POST", "PARALLAX"];
 /** Sections the Tunnel panel edits / exports. */
-export const TUNNEL_SECTIONS = ["VOID", "TUNNEL"];
+export const TUNNEL_SECTIONS = ["VOID", "TUNNEL", "ISLAND_LOOK", "PLANET", "DOOR_GLASS", "CRYSTAL"];
 
 /* ================================================================== */
 /* Fixed rig data                                                     */

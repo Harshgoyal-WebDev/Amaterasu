@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BOULDER, CAMERA, PARALLAX, VOID, WARP } from "../config";
+import { BOULDER, CAMERA, ISLAND, PARALLAX, VOID, WARP } from "../config";
 import { pointer } from "../hooks/usePointer";
 import { heroState } from "../state";
 
@@ -15,6 +15,7 @@ const DEG = Math.PI / 180;
 const lastPose = new THREE.Vector3();
 const frameVelocity = new THREE.Vector3();
 const motion = { primed: false };
+const lookTarget = new THREE.Vector3();
 
 /** Keeps the arch's width in frame on narrow (but landscape) viewports. */
 function responsiveFov(aspect) {
@@ -59,9 +60,16 @@ export default function CameraRig({ parallax = true }) {
     right.crossVectors(forward, WORLD_UP).normalize();
     up.crossVectors(right, forward).normalize();
 
-    const fov = responsiveFov(size.width / size.height);
-    if (camera.fov !== fov) {
+    heroState.camera.aspect = size.width / size.height;
+    const fov = Math.min(responsiveFov(size.width / size.height) * heroState.camera.fovScale, CAMERA.maxFov * 1.05);
+    // over the island the view reaches much further (its far end, mountains, sky)
+    const isl = heroState.journey.island;
+    const far = isl > 0 ? CAMERA.far + (ISLAND.far - CAMERA.far) * Math.min(1, isl * 4) : CAMERA.far;
+    const near = CAMERA.near * (1 + isl);
+    if (Math.abs(camera.fov - fov) > 1e-3 || camera.far !== far || camera.near !== near) {
       camera.fov = fov;
+      camera.far = far;
+      camera.near = near;
       camera.updateProjectionMatrix();
     }
 
@@ -79,9 +87,14 @@ export default function CameraRig({ parallax = true }) {
       .addScaledVector(forward, -back)
       .addScaledVector(right, smoothed.x * PARALLAX.range[0])
       .addScaledVector(up, smoothed.y * PARALLAX.range[1] + drift);
-    camera.lookAt(target);
+    // a project door opened in close-up: the camera turns to it
+    const focus = heroState.island.focusAmount;
+    if (focus > 0) {
+      camera.position.lerp(heroState.island.focusPos, focus);
+      camera.lookAt(lookTarget.copy(target).lerp(heroState.island.focusTarget, focus));
+    } else camera.lookAt(target);
     // lean gently into each sway of the dive (heroState.camera.bank -1..1)
-    const roll = heroState.camera.bank * VOID.bank * DEG;
+    const roll = heroState.camera.bank * VOID.bank * DEG * (1 - focus);
     if (roll) camera.rotateZ(-roll);
     camera.updateMatrixWorld(); // the water reflection pass reads this pose
   });

@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { useLenis } from "lenis/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { JOURNEY, REDUCED_MOTION_QUERY, WARP } from "../config";
-import { crossingProgress, marks, pathLength, progressAtZ, progressOf, sampleJourney } from "../canvas/journey/journeyPath";
+import { ISLAND, JOURNEY, REDUCED_MOTION_QUERY, VOID, WARP } from "../config";
+import { crossingProgress, curve, island, marks, pace, pathLength, progressAtZ, progressOf, sampleJourney, screens, streamUAt } from "../canvas/journey/journeyPath";
 import { heroState } from "../state";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -21,12 +21,30 @@ const lerp = (a, b, t) => a + (b - a) * t;
 /* Stage markers in scroll progress, derived from the actual path. */
 const P_TUNNEL_IN = progressAtZ(-11.2); // camera inside the opening: the void starts to brighten
 const P_HERO_OUT = progressAtZ(-16.5); // back wall 2 m behind the camera: corridor hidden
-const P_VOID = P_HERO_OUT + 0.025; // lights / fog fully switched to the void
-const [A0, A1] = JOURNEY.stages.approach;
+const P_VOID = P_HERO_OUT + screens(0.4325); // lights / fog fully switched to the void
+const [A0, A1] = JOURNEY.stages.approach.map(screens);
 const P_EMERGE = progressOf("emerge");
 const P_STOP = progressOf("stop"); // in front of the boulder: scroll locks here until it breaks
+// chapter 02: out of the tunnel, the island reveal, the stream, the contact portal
+const P_TUBE_END = progressOf("tubeEnd");
+const P_EXIT = progressOf("exit");
+const P_FLARE = progressOf("flare");
+const WARP_HALF = screens(WARP.halfWidth);
+/** Scroll progress where the camera breaks the pond's surface (the dive at the end). */
+const P_SURFACE = (() => {
+  const v = curve.getPointAt(0);
+  let lo = progressOf("corridorEnd");
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    curve.getPointAt(pace(mid), v);
+    if (v.y > island.water) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+})();
 // autoscroll from just past the rim (the tunnel is on screen from here)
-const P_AUTO_FROM = crossingProgress + 0.008;
+const P_AUTO_FROM = crossingProgress + screens(0.1384);
 const TRIGGER_ID = "portal-journey";
 const BOULDER_NEAR = 70 / pathLength; // the boulder (and its fragments) are drawn within 70 m of it
 
@@ -44,29 +62,44 @@ function applyJourney(p, motion) {
 
   // which worlds are drawn (and simulated)
   j.hero = p < P_HERO_OUT;
-  j.tunnel = true; // glimpsed through the portal from the start, never empties
-  j.reveal = smooth(P_TUNNEL_IN, crossingProgress + WARP.halfWidth * 0.5, p); // dim → full void
+  // the rock tunnel: glimpsed through the portal from the start; left behind past its exit
+  j.tunnel = p < P_EXIT + screens(1.2);
+  j.reveal = smooth(P_TUNNEL_IN, crossingProgress + WARP_HALF * 0.5, p); // dim → full void
+  // chapter 02: the island's world takes over as the dive levels out
+  j.island = smooth(P_TUBE_END - screens(0.5), P_EXIT + screens(0.3), p);
+  j.islandVisible = p > P_TUBE_END - screens(0.8);
+  j.islandReveal = smooth(P_EXIT - screens(0.6), P_FLARE, p);
+  heroState.island.u = streamUAt(s);
+  // under the pond's surface (the end): fog, light and sound change
+  const camAlt = heroState.camera.position.y - island.water;
+  j.underwater = j.island > 0.5 ? smooth(0.25, -0.5, camAlt) : 0;
+  heroState.island.contact = smooth(1 - screens(2.6), 1 - screens(0.35), p);
+  heroState.camera.fovScale = 1 + (ISLAND.fov - 1) * j.island;
   j.motionFx = motion;
   j.boulder = Math.abs(s - marks.stop) < BOULDER_NEAR;
   j.void = smooth(P_HERO_OUT, P_VOID, p);
   // settling in front of the boulder, then easing away again once it has burst
-  j.arrival = smooth(P_EMERGE, P_STOP, p) * (1 - smooth(P_STOP + 0.004, P_STOP + 0.05, p));
-  j.arrived = Math.abs(p - P_STOP) < 0.004;
+  j.arrival = smooth(P_EMERGE, P_STOP, p) * (1 - smooth(P_STOP + screens(0.0692), P_STOP + screens(0.865), p));
+  j.arrived = Math.abs(p - P_STOP) < screens(0.0692);
 
   // portal crossing: a short bell around the moment we pass the rim
-  const d = Math.abs(p - crossingProgress) / WARP.halfWidth;
+  const d = Math.abs(p - crossingProgress) / WARP_HALF;
   j.warp = (d < 1 ? 1 - d * d * (3 - 2 * d) : 0) * motion;
+  // ...and a softer ripple of it as the camera breaks the pond's surface
+  const ds = Math.abs(p - P_SURFACE) / (WARP_HALF * 0.8);
+  j.warp = Math.max(j.warp, (ds < 1 ? 1 - ds * ds * (3 - 2 * ds) : 0) * 0.55 * motion);
 
   // hero energy: awakens during the approach (no glow pump at the crossing)
-  const awaken = smooth(A0 + 0.04, A1, p);
+  const awaken = smooth(A0 + screens(0.692), A1, p);
   fx.awaken = awaken * E.awaken;
   fx.mist = lerp(1, E.mist, awaken);
   fx.waterIntensity = lerp(1, E.water, awaken);
   fx.glowIntensity = lerp(1, E.glowAwaken, smooth(A0, A1, p));
-  fx.ambient = lerp(1, JOURNEY.ambientAfterPortal, j.void);
+  fx.ambient = lerp(1, JOURNEY.ambientAfterPortal, j.void) * (1 - j.island); // the island has its own light
 
-  // cursor parallax: calmer while falling, a little back at the boulder
-  heroState.camera.parallax = lerp(lerp(1, JOURNEY.parallax.tunnel, smooth(A1, P_HERO_OUT, p)), JOURNEY.parallax.arrival, j.arrival);
+  // cursor parallax: calmer while falling, a little back at the boulder and on the island
+  const parallax = lerp(lerp(1, VOID.parallax, smooth(A1, P_HERO_OUT, p)), JOURNEY.parallax.arrival, j.arrival);
+  heroState.camera.parallax = lerp(parallax, JOURNEY.parallax.island, j.island);
 }
 
 /**
@@ -132,6 +165,28 @@ function scrollOf(p) {
 function useBoulderLock() {
   const lenis = useLenis();
   useEffect(() => (lenis ? installBoulderLock(lenis) : undefined), [lenis]);
+  useJumpTo(lenis);
+}
+
+/**
+ * Tuning aid: `?at=<screens>` opens the page that many screens into the
+ * journey (e.g. `?at=26` → the first project door). Past the boulder, it
+ * counts as broken.
+ */
+function useJumpTo(lenis) {
+  useEffect(() => {
+    if (!lenis) return;
+    const at = parseFloat(new URLSearchParams(window.location.search).get("at"));
+    if (!Number.isFinite(at)) return;
+    const id = setTimeout(() => {
+      const p = Math.min(Math.max(at / JOURNEY.scrollLength, 0), 1);
+      if (p > P_STOP + screens(0.05)) heroState.journey.broken = true;
+      ScrollTrigger.refresh();
+      const y = scrollOf(p);
+      if (y !== null) lenis.scrollTo(y, { immediate: true, force: true });
+    }, 400);
+    return () => clearTimeout(id);
+  }, [lenis]);
 }
 
 function installBoulderLock(lenis) {
@@ -167,7 +222,7 @@ function useTunnelAutoScroll() {
   const lenis = useLenis();
 
   useEffect(() => {
-    if (!lenis || window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
+    if (!lenis || !JOURNEY.autoScroll.enabled || window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
     const A = JOURNEY.autoScroll;
     let auto = false;
     let lastInput = performance.now();
@@ -197,8 +252,11 @@ function useTunnelAutoScroll() {
       const p = st.progress;
       if (p <= P_AUTO_FROM) return;
       let to;
-      if (p < P_STOP - 0.003) to = P_STOP; // on to the boulder
-      else if (heroState.journey.broken && p < 0.996) to = 1; // it burst: on down the tube
+      const broken = heroState.journey.broken;
+      // once it has burst there is no stop any more: from anywhere (even
+      // scrolled back above where it stood) the glide runs on down the tube
+      if (broken && p < P_TUBE_END - screens(0.05)) to = P_TUBE_END; // (the tunnel only: the island is scrolled by hand)
+      else if (!broken && p < P_STOP - screens(0.0519)) to = P_STOP; // on to the boulder
       else return;
       const target = st.start + (st.end - st.start) * to;
       const screens = Math.abs(target - lenis.scroll) / window.innerHeight;

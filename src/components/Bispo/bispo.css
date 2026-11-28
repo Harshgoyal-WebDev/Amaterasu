@@ -1,0 +1,355 @@
+/* Ported from studio-site/public/styles.css. Everything is scoped under .bispo: Next keeps global
+   stylesheets loaded across routes, so unscoped rules would leak into the rest of the app. */
+
+.bispo {
+  --bg: #111111; --fg: #fff; --muted: rgb(255 255 255 / .55); --line: rgb(255 255 255 / .12); --pink: #ff199a;
+  --glass: rgb(24 24 24 / .42); --glass-line: rgb(255 255 255 / .14);
+  --blur: blur(22px) saturate(170%);
+  --gutter: clamp(16px, 4.3vw, 72px); /* Wolff Olins: 62px at 1440 */
+  --slide: 6s; /* time each featured project stays up */
+}
+.bispo * { box-sizing: border-box; margin: 0; padding: 0; }
+/* undo Tailwind preflight (display: block on media) back to the browser defaults the original was built on; zero specificity so every rule below still wins */
+:where(.bispo) :where(svg, img, video, canvas) { display: inline; vertical-align: baseline; max-width: none; }
+.bispo { background: var(--bg); color: var(--fg); font: 400 15px/1.4 var(--bispo-montreal), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.bispo p, .bispo .bar-search input { font-family: var(--bispo-dm-sans), system-ui, sans-serif; } /* paragraphs and small running text */
+.bispo ::selection { background: var(--pink); color: #000; }
+.bispo a { color: inherit; text-decoration: none; }
+.bispo button, .bispo input, .bispo select { font: inherit; color: inherit; background: none; border: 0; }
+.bispo button { cursor: pointer; }
+.bispo :focus-visible { outline: 1px solid var(--pink); outline-offset: 3px; }
+.bispo svg[hidden] { display: none; }
+.bispo svg { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+
+.bispo .glass { background: var(--glass); border: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 12px 40px rgb(0 0 0 / .3); }
+
+.bispo .logo { display: block; color: var(--fg); }
+.bispo .logo svg { display: block; height: 22px; width: auto; aspect-ratio: 443 / 117; fill: currentColor; stroke: none; }
+
+/* Top bar */
+.bispo .bar { position: fixed; z-index: 30; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
+  padding: 5px 5px 5px 18px; border-radius: 18px; }
+/* While a white dropdown is open the bar turns near-solid, so the panel sliding behind it never shows through as a grey
+   flash; on close it waits for the panel to slide away first, then fades back to glass */
+.bispo .bar { transition: background-color .3s .45s; } /* .45s = the panel's slide-away time */
+.bispo .bar.dropped { background-color: rgb(24 24 24 / .94); transition: background-color .2s; }
+.bispo .bar .logo { margin-right: 12px; transform: translateY(2px); } /* optical centre: the p's descender makes the box sit high */
+.bispo .links { display: flex; gap: 2px; }
+.bispo .links a, .bispo .filter-btn, .bispo .menu-btn { position: relative; padding: 9px 15px; border-radius: 13px; white-space: nowrap; transition: background .2s; }
+.bispo .links a:hover, .bispo .filter-btn:hover { background: rgb(255 255 255 / .08); }
+.bispo .links a[aria-current] { background: rgb(255 255 255 / .12); }
+.bispo .filter-btn { margin-left: 4px; border: 1px solid var(--glass-line); }
+.bispo .filter-btn[aria-expanded="true"], .bispo .filter-btn.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+.bispo .filter-btn[aria-expanded="true"]:hover, .bispo .filter-btn.on:hover { background: var(--pink); }
+.bispo .menu-btn { display: none; }
+
+/* Nav search (after clearstreet.io): the bar's contents fade out and a search field fades in across the same bar */
+.bispo .search-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; transition: background .2s; }
+.bispo .search-btn:hover { background: rgb(255 255 255 / .08); }
+.bispo .search-btn svg, .bispo .bar-search > svg { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.6; }
+.bispo .bar > :not(.bar-search) { transition: opacity .25s, visibility 0s; }
+.bispo .bar.searching > :not(.bar-search) { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.bispo .bar-search { position: absolute; inset: 0; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 18px; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.bispo .bar.searching .bar-search { opacity: 1; visibility: visible; transition: opacity .4s .12s; }
+.bispo .bar-search input { flex: 1; min-width: 0; font-size: 17px; outline: none; }
+.bispo .bar-search input::placeholder { color: var(--muted); }
+.bispo .bar-search input::-webkit-search-cancel-button { display: none; }
+.bispo .search-close { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--glass-line); transition: border-color .2s; }
+.bispo .search-close:hover { border-color: var(--fg); }
+.bispo .search-close svg { width: 14px; height: 14px; }
+
+/* Dropdowns grow out of the nav bar (style after clearstreet.io): a frosted panel the bar's width slides down from
+   behind it like a curtain, then the contents drop in one after another. Closing reverses it, quicker.
+   app.js keeps --bar-* matched to the bar. */
+.bispo .drop { position: fixed; z-index: 29; top: var(--bar-top, 16px); left: var(--bar-left, 0); width: var(--bar-w, 100%); visibility: hidden; transition: visibility 0s .45s; }
+.bispo .drop.is-open { visibility: visible; transition: none; }
+.bispo .drop-clip { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; pointer-events: none; }
+.bispo .drop-bg { position: absolute; inset: 0; border-radius: inherit; background: rgb(24 24 24 / .74); border: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1);
+  transform: translateY(-100%); transition: transform .45s cubic-bezier(.7, 0, .84, 0); }
+.bispo .drop.is-open .drop-bg { transform: none; transition: transform .7s cubic-bezier(.16, 1, .3, 1); }
+.bispo .drop-body { position: relative; padding: calc(var(--bar-h, 56px) + 14px) 16px 18px; }
+.bispo .drop-item { opacity: 0; transform: translateY(-20px); transition: opacity .2s, transform .3s; }
+.bispo .drop.is-open .drop-item { opacity: 1; transform: none;
+  transition: opacity .5s calc(.15s + var(--i, 0) * .05s), transform .7s cubic-bezier(.16, 1, .3, 1) calc(.15s + var(--i, 0) * .05s); }
+.bispo .drop-label { margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+.bispo .results { list-style: none; }
+.bispo .results a, .bispo .results button { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 9px 0; text-align: left; font-size: 16px; color: var(--fg); transition: color .2s; }
+.bispo .results a::before, .bispo .results button::before { content: "→"; color: var(--pink); }
+.bispo .results a:hover, .bispo .results button:hover { color: var(--pink); }
+.bispo .results .r-title { min-width: 0; overflow: hidden; color: var(--muted); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.bispo .menu-links a { display: block; padding: 14px 4px; font-size: 22px; border-bottom: 1px solid var(--line); }
+.bispo .menu-links a:last-child { border-bottom: 0; }
+.bispo .menu-links a[aria-current] { color: var(--pink); }
+
+/* White dropdowns (after clearstreet.io): frosted off-white glass, dark text, magenta stays for active states; the bar stays dark glass */
+.bispo .drop { --fg: #111; --muted: rgb(17 17 17 / .55); --glass-line: rgb(17 17 17 / .12); --line: rgb(17 17 17 / .1); color: var(--fg); }
+.bispo .drop-bg { background: rgb(242 244 253 / .82); border-color: rgb(255 255 255 / .7); box-shadow: inset 0 1px 0 #fff; }
+.bispo .drop .chip, .bispo .drop .dd-btn { border-color: rgb(17 17 17 / .18); color: rgb(17 17 17 / .8); }
+.bispo .drop .chip:not([aria-pressed="true"]):hover, .bispo .drop .dd-btn:not(.set, [aria-expanded="true"]):hover { border-color: var(--fg); color: var(--fg); } /* active ones keep white on magenta */
+.bispo .drop .dd-list { background: rgb(246 247 253 / .97); }
+.bispo .drop .dd-list li:hover, .bispo .drop .dd-list li.active { background: rgb(17 17 17 / .06); }
+.bispo .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 2px 4px; }
+.bispo .filter-foot { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px 0; }
+/* Client dropdown */
+.bispo .dd { position: relative; }
+.bispo .dd-btn { display: flex; align-items: center; gap: 10px; padding: 5px 13px; border: 1px solid rgb(255 255 255 / .2); border-radius: 99px; font-size: 13px; transition: border-color .2s, color .2s; }
+.bispo .dd-btn::after { content: ""; width: 5px; height: 5px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+.bispo .dd-btn:hover { border-color: var(--fg); }
+.bispo .dd-btn[aria-expanded="true"], .bispo .dd-btn.set { background: var(--pink); border-color: var(--pink); color: #fff; }
+.bispo .dd-btn[aria-expanded="true"]::after, .bispo .dd-btn.set::after { border-color: #fff; }
+.bispo .dd-btn[aria-expanded="true"]::after { transform: translateY(1px) rotate(-135deg); }
+.bispo .dd-list { position: absolute; z-index: 2; left: 0; top: calc(100% + 8px); min-width: 230px; max-height: 300px; overflow-y: auto; padding: 6px; list-style: none;
+  border-radius: 14px; background: rgb(24 24 24 / .92); border: 1px solid var(--glass-line); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: 0 16px 40px rgb(0 0 0 / .45); outline: none; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .2) transparent;
+  animation: bispo-dd-in .18s cubic-bezier(.2, .7, .2, 1); }
+@keyframes bispo-dd-in { from { opacity: 0; transform: translateY(-6px); } }
+.bispo .dd-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 9px; font-size: 14px; cursor: pointer; }
+.bispo .dd-list li:hover, .bispo .dd-list li.active { background: rgb(255 255 255 / .09); }
+.bispo .dd-list li[aria-selected="true"] { color: var(--pink); }
+.bispo .dd-list li[aria-selected="true"]::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--pink); }
+.bispo .clear { color: var(--muted); font-size: 13px; }
+.bispo .clear:hover { color: var(--pink); }
+
+.bispo .chip { padding: 3px 11px; border: 1px solid rgb(255 255 255 / .2); border-radius: 99px; color: rgb(255 255 255 / .75);
+  font-size: 12px; white-space: nowrap; transition: background .2s, color .2s, border-color .2s; }
+.bispo .chip:hover { border-color: var(--fg); color: var(--fg); }
+.bispo .chip[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: #fff; }
+.bispo .chip.client { border-radius: 4px; }
+
+/* Hero: featured projects rotate, the time bar shows how long until the next */
+.bispo .hero { position: relative; height: 100svh; min-height: 560px; overflow-x: clip; touch-action: pan-y; } /* horizontal swipes reach JS; image may run below */
+/* Arrow buttons show for keyboard users only; mouse clicks the hero's halves, touch swipes */
+.bispo .arrow { position: absolute; z-index: 3; top: 50%; display: grid; place-items: center; width: 54px; height: 54px; margin-top: -27px; border-radius: 50%; opacity: 0; pointer-events: none; }
+.bispo .arrow:focus-visible { opacity: 1; pointer-events: auto; }
+.bispo .arrow:not(:focus-visible) { -webkit-backdrop-filter: none; backdrop-filter: none; } /* invisible until focused: no glass cost */
+.bispo .arrow svg { width: 22px; height: 22px; stroke-width: 1.6; }
+.bispo .prev { left: var(--gutter); } .bispo .next { right: var(--gutter); }
+.bispo .slides img, .bispo .slides video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.08);
+  transition: opacity 1s, transform calc(var(--slide) + 1s) linear; }
+.bispo .slides .on { opacity: 1; transform: scale(1); }
+/* Images fit the hero exactly; the bottom of the hero fades to the page colour, melting into the next section */
+.bispo .slides { position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+/* Where supported (Chrome, Safari), a mirrored reflection carries the image 40vh past the hero, fading out behind
+   the next section; images keep fitting the hero, no extra zoom. Firefox keeps the fade above. */
+@supports (-webkit-box-reflect: below) {
+  .bispo .slides { bottom: -40vh; -webkit-mask-image: linear-gradient(#000 calc(100% - 55vh), transparent); mask-image: linear-gradient(#000 calc(100% - 55vh), transparent); }
+  .bispo .slides img, .bispo .slides video { height: calc(100% - 40vh); -webkit-box-reflect: below 0; }
+  .bispo .blurs { -webkit-mask-image: linear-gradient(transparent calc(100% - 54vh), #000 calc(100% - 26vh)); mask-image: linear-gradient(transparent calc(100% - 54vh), #000 calc(100% - 26vh)); }
+}
+/* Progressive lens blur: a pre-blurred copy of each image sits over the sharp one and fades in from just above the
+   time bar down. A plain filter is blurred once and cached; backdrop-filter re-rendered every frame and lagged.
+   Video slides get no blurred copy (blurring a playing video costs every frame). */
+.bispo .blurs { position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(transparent calc(100% - 14vh), #000); mask-image: linear-gradient(transparent calc(100% - 14vh), #000); }
+.bispo .blurs img { filter: blur(14px); }
+.bispo .slides::after { content: ""; position: absolute; inset: 0; /* darkens behind the headline */
+  background: linear-gradient(rgb(17 17 17 / .35), rgb(17 17 17 / .1) 35%, rgb(17 17 17 / .7) 65%, rgb(17 17 17 / .9)); }
+
+.bispo .hero-info { position: absolute; z-index: 2; left: var(--gutter); right: var(--gutter); bottom: 72px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.bispo .now { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bispo .now-client { font-size: clamp(20.7px, 1.84vw, 27.6px); font-weight: 500; letter-spacing: -.01em; transition: color .2s; }
+.bispo .now-title { color: rgb(255 255 255 / .7); font: 16.1px var(--bispo-dm-sans), system-ui, sans-serif; }
+.bispo .now:hover .now-client { color: var(--pink); }
+.bispo .now-cur { display: inline-block; color: var(--fg); } /* inline-block so it can roll up on change */
+.bispo .now-no { color: rgb(255 255 255 / .7); font: 15px var(--bispo-dm-sans), system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bispo .timebar { position: absolute; z-index: 2; left: var(--gutter); right: var(--gutter); bottom: 32px; display: flex; align-items: center; gap: 16px; }
+.bispo .segs { flex: 1; display: flex; gap: 6px; }
+.bispo .seg { flex: 1; height: 18px; display: flex; align-items: center; } /* tall hit area, thin line */
+.bispo .seg span { position: relative; flex: 1; height: 2px; background: rgb(255 255 255 / .3); overflow: hidden; }
+.bispo .seg span::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--pink); }
+.bispo .seg.done span::after { width: 100%; }
+/* the filling line fades into the track at its leading edge */
+.bispo .seg.active span::after { background: linear-gradient(90deg, var(--pink) calc(100% - 64px), transparent); animation: bispo-fill var(--slide) linear forwards; }
+/* hovering or focusing the time bar holds the current slide */
+.bispo .timebar:hover .seg.active span::after, .bispo .timebar:focus-within .seg.active span::after, .bispo .hero.offscreen .seg.active span::after { animation-play-state: paused; }
+@keyframes bispo-fill { to { width: calc(100% + 64px); } } /* the faded tip runs off the end, so the line is solid when it finishes */
+
+/* Work grid */
+.bispo main { position: relative; z-index: 1; padding: clamp(56px, 8vw, 112px) var(--gutter) 40px; } /* sits over the fading hero image */
+/* Studio statement between the hero and the work */
+/* Bottom padding = the space above it (time bar's 32px offset + main's top padding), so the line sits centred between hero and work */
+.bispo .statement { padding: 0 0 calc(32px + clamp(56px, 8vw, 112px)); text-align: center; }
+.bispo .statement h1 { font: 400 clamp(36px, 5.2vw, 84px)/1.08 var(--bispo-montreal), system-ui, sans-serif; letter-spacing: -.03em; text-wrap: balance; }
+.bispo .statement em { font-style: normal; color: var(--pink); }
+.bispo .work-head { --hs: clamp(24px, 2.6vw, 36px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: clamp(28px, 4vw, 48px); scroll-margin-top: 90px; }
+.bispo .work-head h2 { font-size: var(--hs); font-weight: 500; line-height: 1; letter-spacing: -.03em; }
+.bispo .work-head h2 span { color: var(--muted); font-size: .5em; font-weight: 400; letter-spacing: 0; vertical-align: super; }
+.bispo .active { display: flex; flex-wrap: wrap; gap: 6px; }
+.bispo .active .chip::after { content: "×"; }
+.bispo .active .chip { display: inline-flex; align-items: center; gap: 12px; padding: 3.5px 9px 3.5px 12.5px; font-size: 13.8px; } /* 15% larger than the card tags; × pushed toward the right edge */
+
+.bispo .grid[hidden] { display: none; } /* the Clients view hides it; display: grid would otherwise win */
+.bispo .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(48px, 6.7vw, 96px) clamp(12px, 1.4vw, 20px); /* Wolff Olins: 96px rows, 20px columns at 1440 */ align-items: start; }
+.bispo .card.third { grid-column: span 4; } .bispo .card.half { grid-column: span 6; }
+.bispo .card .media { position: relative; height: min(30vw, 560px); border-radius: 14px; overflow: hidden; background: #1c1c1c; } /* one height per row: no gaps */
+
+/* Touch screens get no cursor, so they keep a small open arrow on each image */
+.bispo .open { display: none; position: absolute; right: 12px; bottom: 12px; }
+.bispo .open svg { display: block; width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: var(--pink); color: var(--fg); stroke-width: 1.8; }
+@media (hover: none) { .bispo .open { display: block; } }
+.bispo .card img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s, transform .8s cubic-bezier(.2, .7, .2, 1); }
+.bispo .card img.loaded { opacity: 1; }
+.bispo .card > a:hover img { transform: scale(1.03); }
+.bispo .cap { display: grid; row-gap: 8px; margin-top: 20px; } /* image→title 20, title→line 8 */
+.bispo .cap h3 { font-size: 19px; font-weight: 500; line-height: 1.2; letter-spacing: -.01em; }
+.bispo .cap p { color: var(--muted); font-size: 16px; line-height: 1.2; }
+/* Hover: letters roll up one after another, a magenta copy (text-shadow, one line below) rolls in */
+.bispo .cap h3 { overflow: hidden; white-space: nowrap; }
+.bispo .cap h3 span { display: inline-block; text-shadow: 0 1.2em var(--pink); transition: transform .5s cubic-bezier(.7, 0, .2, 1) calc(var(--i) * 18ms); }
+.bispo .card > a:hover h3 span, .bispo .card > a:focus-visible h3 span { transform: translateY(-1.2em); }
+.bispo .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+/* WebGL card layer (app.js): draws the project images and bends them on scroll; the DOM images stay for layout */
+.bispo .gl-cards { position: fixed; top: 0; left: 0; z-index: 2; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; } /* large viewport: no resizing as the address bar moves */
+.bispo.gl .card .media { background: transparent; }
+.bispo.gl .card .media img, .bispo .card .media video { opacity: 0; } /* the canvas draws covers; cover videos are only a frame source */
+.bispo .card .media video { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bispo .empty { grid-column: 1 / -1; padding: 80px 0; color: var(--muted); text-align: center; }
+
+.bispo footer { display: flex; justify-content: space-between; align-items: center; margin-top: 80px; padding: 40px var(--gutter); border-top: 1px solid var(--line); }
+.bispo footer { flex-wrap: wrap; gap: 24px 40px; }
+.bispo footer .logo svg { height: 30px; }
+.bispo .foot-links { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.bispo .foot-links a { color: rgb(255 255 255 / .7); transition: color .2s; }
+.bispo .foot-links a:hover { color: var(--pink); }
+.bispo .social { display: flex; gap: 18px; }
+.bispo .social a:hover { color: var(--pink); }
+.bispo .social svg { width: 22px; height: 22px; }
+
+.bispo .wa { position: fixed; z-index: 20; right: var(--gutter); bottom: var(--gutter); display: grid; place-items: center; width: 52px; height: 52px;
+  border-radius: 50%; background: var(--pink); color: var(--fg);
+  opacity: 0; scale: .6; pointer-events: none; transition: transform .25s, opacity .35s, scale .35s cubic-bezier(.2, .7, .2, 1), translate .4s cubic-bezier(.16, 1, .3, 1); }
+.bispo .wa.on { opacity: 1; scale: 1; pointer-events: auto; } /* appears once the hero has scrolled away */
+.bispo .wa:hover { transform: scale(1.08); }
+.bispo .wa svg { width: 26px; height: 26px; stroke-width: 1.5; }
+
+/* Magenta page transition */
+.bispo .wipe { position: fixed; inset: 0; z-index: 50; background: var(--pink); transform: translateY(100%); pointer-events: none; }
+.bispo .wipe.in { animation: bispo-wipe-in .5s cubic-bezier(.7, 0, .3, 1) forwards; }
+.bispo .wipe.out { animation: bispo-wipe-out .55s cubic-bezier(.7, 0, .3, 1) forwards; }
+@keyframes bispo-wipe-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes bispo-wipe-out { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+
+@media (max-width: 900px) {
+  .bispo .bar { left: 10px; right: 10px; top: 10px; transform: none; justify-content: space-between; padding-left: 16px; }
+  .bispo .bar .logo { margin-right: auto; }
+  .bispo .menu-btn { display: block; }
+  .bispo .links { display: none; }
+  .bispo .card.third, .bispo .card.half { grid-column: span 12; }
+  .bispo .card .media { height: auto; aspect-ratio: 4 / 3; }
+  .bispo .wa { bottom: 16px; right: 16px; }
+  /* footer: one centred column with a bigger logo */
+  .bispo footer { flex-direction: column; justify-content: center; gap: 28px; padding: 56px var(--gutter) 48px; text-align: center; }
+  .bispo footer .logo svg { height: 52px; }
+  .bispo .foot-links { justify-content: center; gap: 10px 28px; }
+  .bispo .social { justify-content: center; gap: 8px; }
+  .bispo .social a { display: grid; place-items: center; width: 44px; height: 44px; } /* finger-sized targets */
+}
+@media (prefers-reduced-motion: reduce) {
+  .bispo *, .bispo *::before, .bispo *::after { animation: none !important; transition: none !important; }
+}
+
+/* Touch screens (phones, tablets): the hero's mirror reflection and pre-blurred copies are costly to composite over a
+   playing video on a phone GPU, so phones get the simple fade inside the hero; glass blur radius is also lighter */
+@media (pointer: coarse) {
+  .bispo { --blur: blur(12px) saturate(160%); }
+  .bispo .slides { bottom: 0; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+  .bispo .slides img, .bispo .slides video { height: 100%; -webkit-box-reflect: initial; } /* "none" is rejected by Chrome; initial = off */
+  .bispo .blurs { display: none; }
+  .bispo .drop-bg { -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+}
+
+.bispo .trail { position: fixed; inset: 0; z-index: 28; width: 100%; height: 100%; pointer-events: none; }
+
+
+.bispo .hero.text-cursor, .bispo .hero.text-cursor * { cursor: none; }
+.bispo .hero-cursor { position: fixed; z-index: 29; top: 0; left: 0; color: #fff; font: 500 24px/1 var(--bispo-montreal), sans-serif; letter-spacing: -.01em; pointer-events: none; mix-blend-mode: difference; opacity: 0; scale: .6; transition: opacity .25s, scale .45s cubic-bezier(.2, .9, .3, 1.3); } /* difference keeps it readable on light slides */
+.bispo .hero-cursor.on { opacity: 1; scale: 1; } /* pops in with a slight overshoot */
+
+/* Projects / Clients pill: fixed bottom centre while the work list is on screen */
+.bispo .view-toggle { position: fixed; z-index: 21; left: 50%; bottom: 24px; display: flex; gap: 4px; padding: 5px; border-radius: 999px;
+  background: rgb(24 24 24 / .78); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); translate: -50% calc(100% + 40px); opacity: 0; /* darker than the nav: it floats over light photos */
+  transition: translate .6s cubic-bezier(.16, 1, .3, 1), opacity .3s; }
+.bispo .view-toggle.on { translate: -50% 0; opacity: 1; }
+.bispo .view-toggle button { position: relative; z-index: 1; padding: 10px 20px; border-radius: 999px; color: var(--muted); font-size: 14px; font-weight: 500; transition: color .35s; }
+.bispo .view-toggle button:hover { color: var(--fg); }
+.bispo .view-toggle button[aria-pressed="true"] { color: #fff; }
+/* tab animation: one magenta thumb slides under the chosen tab and stretches to its width (set from JS as --x/--w) */
+.bispo .view-toggle::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: 0; width: var(--w, 0); translate: var(--x, 0) 0;
+  border-radius: 999px; background: var(--pink); }
+.bispo .view-toggle.ready::before { transition: translate .55s cubic-bezier(.16, 1, .3, 1), width .55s cubic-bezier(.16, 1, .3, 1); }
+
+/* Clients view, "the Index": names on a drum that turns with scroll (positions set from JS as --d, --o) */
+.bispo .index { --h: clamp(84px, 9vw, 128px); --step: 13deg; --R: calc(var(--h) * 4.4); /* radius so neighbours touch: (h/2) / tan(step/2) */
+  position: relative; height: calc(100vh + var(--n, 1) * 12vh); margin: -15vh 0; } /* the drum's empty half at the start and end tucks under the heading / footer */
+.bispo .index-stage { position: sticky; top: 0; height: 100vh; display: grid; align-items: center; perspective: 1600px; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.bispo .index-drum { position: relative; height: var(--h); list-style: none; transform-style: preserve-3d; }
+.bispo .index-drum li { position: absolute; inset: 0; opacity: var(--o, 1); backface-visibility: hidden; pointer-events: auto;
+  transform: translateZ(calc(var(--R) * -1)) rotateX(calc(var(--d, 0) * var(--step) * -1)) translateZ(var(--R)); }
+.bispo .index-drum button { width: 100%; height: 100%; display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 24px;
+  padding: 0 clamp(16px, 2vw, 28px); border-top: 1px solid var(--line); text-align: left; }
+.bispo .ix-name { overflow: hidden; font-size: calc(var(--h) * .5); font-weight: 500; line-height: 1; letter-spacing: -.035em; white-space: nowrap; text-overflow: ellipsis; transition: color .3s; }
+.bispo .ix-meta, .bispo .ix-count { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.bispo .index-drum img { width: calc(var(--h) * 1.25); height: calc(var(--h) * .8); border-radius: 10px; object-fit: cover; background: #1c1c1c;
+  opacity: 0; scale: .85; transition: opacity .35s, scale .5s cubic-bezier(.16, 1, .3, 1); }
+.bispo .index-drum .front .ix-name, .bispo .index-drum button:hover .ix-name, .bispo .index-drum button:focus-visible .ix-name { color: var(--pink); }
+.bispo .index-drum .front img { opacity: 1; scale: 1; }
+@media (max-width: 900px) {
+  .bispo .index { --h: 76px; }
+  .bispo .index-drum button { grid-template-columns: 1fr auto; gap: 12px; }
+  .bispo .ix-meta { display: none; }
+  .bispo .index-drum img { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { /* a plain list, no drum */
+  .bispo .index { height: auto; margin: 0; }
+  .bispo .index-stage { position: static; height: auto; display: block; perspective: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .bispo .index-drum { height: auto; }
+  .bispo .index-drum li { position: static; height: var(--h); opacity: 1; transform: none; }
+  .bispo .index-drum img { opacity: 1; scale: 1; }
+}
+
+
+/* Phones only (Collins case-studies measurements): two 4:5 columns, 24px side margins, 16px between columns,
+   16px corners, a label over a left-aligned intro, name + tags under each card, search in the bottom pill */
+.bispo .view-toggle .pill-search { display: none; place-items: center; padding: 0 14px; }
+.bispo .view-toggle .pill-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+@media (max-width: 767px) {
+  .bispo { --gutter: 24px; }
+  .bispo .grid { gap: 24px 16px; }
+  .bispo .card.third, .bispo .card.half { grid-column: span 6; }
+  .bispo .card .media { aspect-ratio: 4 / 5; border-radius: 16px; }
+  .bispo .cap { margin-top: 10px; row-gap: 0; }
+  .bispo .cap h3 { font-size: 16px; }
+  .bispo .cap p, .bispo .tags { display: none; } /* name only under each card */
+  .bispo .open { right: 8px; bottom: 8px; }
+  .bispo .open svg { width: 28px; height: 28px; padding: 7px; }
+  .bispo main { display: flex; flex-direction: column; padding-top: 48px; }
+  .bispo .work-head { order: 1; margin-bottom: 14px; }
+  .bispo .work-head h2 { font-size: 16px; font-weight: 400; color: var(--muted); letter-spacing: -.01em; }
+  .bispo .statement { order: 2; padding: 0 0 40px; text-align: left; }
+  .bispo .statement h1 { font-size: 29px; line-height: 1.05; letter-spacing: -.02em; text-wrap: pretty; }
+  .bispo .statement br { display: none; }
+  .bispo .grid, .bispo .index { order: 3; }
+  .bispo .view-toggle .pill-search { display: grid; }
+  /* switching to Projects: captions rise in with their cards */
+  .bispo .grid.enter .cap, .bispo .grid.enter .tags { animation: bispo-cap-in .8s cubic-bezier(.19, 1, .22, 1) both; }
+}
+@keyframes bispo-cap-in { from { opacity: 0; transform: translateY(14px); } }
+/* narrow phones: the WhatsApp button steps up above the pill instead of colliding with it */
+@media (max-width: 480px) { .bispo:has(.view-toggle.on) .wa { translate: 0 -64px; } }
+
+.bispo .card > a:not([href]) { cursor: default; } /* project pages are switched off for now */
+
+/* ── /v2: spacing variant (html.v2). More black space: taller gaps between rows, wider gutters, tags only on hover ── */
+.bispo.v2 .grid { gap: clamp(96px, 11vw, 176px) clamp(16px, 2.2vw, 40px); }
+.bispo.v2 .cap { margin-top: 24px; }
+/* tags keep their space (rows don't jump) but only show while the project is hovered or focused */
+.bispo.v2 .tags { opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .5s cubic-bezier(.16, 1, .3, 1); }
+.bispo.v2 .card:hover .tags, .bispo.v2 .card:focus-within .tags { opacity: 1; transform: none; }
+@media (max-width: 767px) { .bispo.v2 .grid { row-gap: 40px; } }
+/* the page colour behind the wrapper (overscroll), only while /bispo is mounted */
+body:has(> .bispo) { background: #111111; }

@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { BOULDER, JOURNEY, PORTAL } from "../../config";
+import { BOULDER, ISLAND, JOURNEY, PORTAL, VOID } from "../../config";
+import { heroState } from "../../state";
+import { crystalAnchor, doorAnchor, doorPlacements, streamX } from "../island/islandShape";
 
 /**
  * The whole journey as one camera path (see JOURNEY in config.js).
@@ -15,6 +17,10 @@ import { BOULDER, JOURNEY, PORTAL } from "../../config";
  *     boulder, then down the tube again — blended by distance.
  *   - Roll: the camera leans gently into each sway of the dive (VOID.bank).
  *   - `boulderPose`: where the tube puts the boulder (facing the camera).
+ *   - Chapter 02: past the rock tunnel the tube levels out into a long glide
+ *     over the Temporal Island, settles low over its stream, follows it past
+ *     the project doors and comes to rest before the contact portal.
+ *     `island` maps island coordinates (see islandShape.js) to world space.
  *
  * Everything here is allocated once; `sampleJourney` writes into targets.
  */
@@ -37,14 +43,35 @@ D.stop = D.glide + T.glide;
 D.boulder = D.stop + T.boulderDistance;
 D.tip2 = D.boulder + T.past;
 D.dive2 = D.tip2 + T.tipOver;
-D.end = D.dive2 + T.after;
+D.tubeEnd = D.dive2 + T.after;
+// chapter 02: out of the tunnel, over the island, down to the stream
+const A = ISLAND.approach;
+D.exit = D.tubeEnd + A.exitTip;
+D.flare = D.exit + A.cruise;
+D.streamStart = D.flare + A.flare;
+D.corridorEnd = D.streamStart + ISLAND.corridor;
+D.contact = D.streamStart + ISLAND.streamLength;
+D.end = D.contact;
 
 /** Dive weight 0 (level) … 1 (full dive) at distance d: eased in and out. */
-const diving = (d) => smooth(D.tip1, D.dive1, d) * (1 - smooth(D.level1, D.glide, d)) + smooth(D.tip2, D.dive2, d);
-/** Sway weight: only on the straight dives. */
+const AFTER = T.diveAfter / T.dive; // (after the boulder: straight on, or a dive)
+const diving = (d) => smooth(D.tip1, D.dive1, d) * (1 - smooth(D.level1, D.glide, d)) + smooth(D.tip2, D.dive2, d) * AFTER;
+/** Pitch (rad, down) at d: the tunnel's dives, then out into the glide and level over the stream. */
+const pitchAt = (d) => {
+  const dive = T.dive * DEG;
+  if (d <= D.tubeEnd) return dive * diving(d);
+  const from = T.diveAfter * DEG;
+  const glide = from + (A.cruiseAngle * DEG - from) * smooth(D.tubeEnd, D.exit, d);
+  return glide * (1 - smooth(D.flare, D.streamStart, d));
+};
+/** Sway weight: only on the straight dives (inside the tunnel). */
 const swaying = (d) =>
-  smooth(D.dive1 - 6, D.dive1 + 10, d) * (1 - smooth(D.level1 - 14, D.level1, d)) + smooth(D.dive2 - 6, D.dive2 + 10, d);
-const swayPhase = (d) => (2 * Math.PI * (d - D.dive1)) / T.swayLength;
+  (smooth(D.dive1 - 6, D.dive1 + 10, d) * (1 - smooth(D.level1 - 14, D.level1, d)) + smooth(D.dive2 - 6, D.dive2 + 10, d) * AFTER) *
+  (1 - smooth(D.tubeEnd - 12, D.tubeEnd, d));
+// (live: VOID.sway / VOID.swayLength, applied as the camera samples the path —
+// the path and the tunnel round it are built straight down its axis)
+const swayPhase = (d) => (2 * Math.PI * (d - D.dive1)) / Math.max(VOID.swayLength, 1);
+const swayAt = (d) => (d > 0 ? VOID.sway * swaying(d) * Math.sin(swayPhase(d)) : 0);
 
 const STEP = 0.05; // m, integration step
 const spine = [];
@@ -53,16 +80,43 @@ const spine = [];
   let z = 0;
   for (let d = 0; d <= D.end + STEP; d += STEP) {
     spine.push([y, z]);
-    const pitch = T.dive * DEG * diving(d);
+    const pitch = pitchAt(d);
     y -= Math.sin(pitch) * STEP;
     z -= Math.cos(pitch) * STEP;
   }
 }
 const [sx, sy, sz] = T.start;
-/** Point on the tube at distance d. */
+const spineAt = (d) => spine[Math.min(spine.length - 1, Math.max(0, Math.round(d / STEP)))];
+
+/* ---------------- the island, placed where the path settles over its stream ---------------- */
+const [ssY, ssZ] = spineAt(D.streamStart);
+export const island = {
+  z0: sz + ssZ, // world z of u 0
+  water: sy + ssY - ISLAND.eye, // world y of the water
+  /** Island coords → world. */
+  toWorld: (x, y, u, out = new THREE.Vector3()) => out.set(x, island.water + y, island.z0 - u),
+  /** World z → u. */
+  uAt: (z) => island.z0 - z,
+};
+/** Metres downstream (u) of tube distance d. */
+const uOf = (d) => ssZ - spineAt(d)[1];
+
+/** Point on the tube at distance d (following the stream once over the island). */
 function tubePoint(d, out = new THREE.Vector3()) {
-  const [y, z] = spine[Math.min(spine.length - 1, Math.round(d / STEP))];
-  return out.set(sx + T.sway * swaying(d) * Math.sin(swayPhase(d)), sy + y, sz + z);
+  const [y, z] = spineAt(d);
+  let x = sx;
+  let dy = 0;
+  if (d > D.tubeEnd) {
+    const u = uOf(d);
+    // out of the tunnel the camera lines up with the stream (its gap in the rim is the way in), then follows its meander
+    x += streamX(u) * smooth(D.tubeEnd, D.exit + 10, d);
+    dy = ISLAND.bob * Math.sin(u * 0.045 + 0.5) * smooth(D.streamStart - 10, D.streamStart + 25, d) * (1 - smooth(D.corridorEnd, D.corridorEnd + 20, d));
+    // past the last doors it skims lower over the water, and once over the
+    // pond's deep water it slips under, slowly, down to the cube
+    dy -= (ISLAND.eye - ISLAND.skim) * smooth(D.streamStart + ISLAND.skimFrom, D.corridorEnd, d);
+    dy -= (ISLAND.skim + ISLAND.sink) * smooth(D.corridorEnd - 6, D.contact - 1, d);
+  }
+  return out.set(x, sy + y + dy, sz + z);
 }
 
 // knots: hero → tube (dense; an exact knot at the stop, so it is precise)
@@ -73,15 +127,26 @@ const KNOT_STEP = 2; // m
 const toStop = Math.round(D.stop / KNOT_STEP);
 for (let i = 0; i <= toStop; i++) knots.push(tubePoint((D.stop * i) / toStop));
 markerKnot.stop = knots.length - 1;
-const afterSteps = Math.round((D.end - D.stop) / KNOT_STEP);
-for (let i = 1; i <= afterSteps; i++) knots.push(tubePoint(D.stop + ((D.end - D.stop) * i) / afterSteps));
+// …then on through each stage of the journey, with an exact knot at each border
+for (const [from, to, name] of [
+  [D.stop, D.tubeEnd, "tubeEnd"],
+  [D.tubeEnd, D.exit, "exit"],
+  [D.exit, D.flare, "flare"],
+  [D.flare, D.streamStart, "streamStart"],
+  [D.streamStart, D.corridorEnd, "corridorEnd"],
+  [D.corridorEnd, D.contact, "contact"],
+]) {
+  const steps = Math.max(1, Math.round((to - from) / KNOT_STEP));
+  for (let i = 1; i <= steps; i++) knots.push(tubePoint(from + ((to - from) * i) / steps));
+  markerKnot[name] = knots.length - 1;
+}
 markerKnot.end = knots.length - 1;
 
 export const curve = new THREE.CatmullRomCurve3(knots, false, "centripetal");
 // fine arc-length table: the default (200) makes the speed step visibly on a long path
-curve.arcLengthDivisions = 8000;
+curve.arcLengthDivisions = 16000;
 curve.updateArcLengths();
-const LENGTH_SAMPLES = 8000;
+const LENGTH_SAMPLES = 16000;
 const lengths = curve.getLengths(LENGTH_SAMPLES);
 export const pathLength = lengths[LENGTH_SAMPLES];
 
@@ -100,6 +165,12 @@ export const marks = {
   portal: knotS(markerKnot.portal),
   voidStart: knotS(markerKnot.voidStart),
   stop: knotS(markerKnot.stop),
+  tubeEnd: knotS(markerKnot.tubeEnd),
+  exit: knotS(markerKnot.exit),
+  flare: knotS(markerKnot.flare),
+  streamStart: knotS(markerKnot.streamStart),
+  corridorEnd: knotS(markerKnot.corridorEnd),
+  contact: 1,
   end: 1,
 };
 marks.emerge = marks.stop - metres(20);
@@ -125,10 +196,10 @@ boulderPose.inverse = boulderPose.matrix.clone().invert();
 export const boulderFocus = boulderPose.toWorld(focusLocal);
 
 /* ---------------- pace: monotone cubic (Fritsch–Carlson) ---------------- */
-const xs = JOURNEY.keys.map(([p]) => p);
+const xs = JOURNEY.keys.map(([screens]) => screens / JOURNEY.scrollLength);
 const ys = JOURNEY.keys.map(([, m]) => marks[m]);
 const rests = JOURNEY.keys.map(([, , rest]) => !!rest);
-const slopes = (() => {
+const makeSlopes = (rests) => {
   const n = xs.length;
   const d = [];
   for (let k = 0; k < n - 1; k++) d.push((ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]));
@@ -149,9 +220,14 @@ const slopes = (() => {
     }
   }
   return m;
-})();
+};
+// (with the rests — the camera eases to a stop at the boulder — and, once it
+// has burst, without: the scroll carries on through, either way, smoothly)
+const slopesRest = makeSlopes(rests);
+const slopesFree = makeSlopes(rests.map(() => false));
 
 export function pace(p) {
+  const slopes = heroState.journey.broken ? slopesFree : slopesRest;
   if (p <= xs[0]) return ys[0];
   const last = xs.length - 1;
   if (p >= xs[last]) return ys[last];
@@ -167,34 +243,70 @@ export function pace(p) {
 }
 
 /** Scroll progress of a marker. */
-export const progressOf = (marker) => JOURNEY.keys.find(([, m]) => m === marker)[0];
+export const progressOf = (marker) => JOURNEY.keys.find(([, m]) => m === marker)[0] / JOURNEY.scrollLength;
+/** Scroll progress of a number of screens of scrolling. */
+export const screens = (n) => n / JOURNEY.scrollLength;
 
 /* ---------------- look + roll ---------------- */
 const portalFocus = new THREE.Vector3(...JOURNEY.portalFocus);
 const endPoint = curve.getPointAt(1);
 const endTangent = curve.getTangentAt(1);
 const ahead = new THREE.Vector3();
-const lookAheadS = metres(JOURNEY.lookAhead);
+const glanceAt = new THREE.Vector3();
+
+/* island look targets: the far end (the reveal), each door, the particle crystal */
+export const crystalFocusWorld = island.toWorld(crystalAnchor.x, crystalAnchor.y - 2.2, crystalAnchor.u); // (a little low: the cube sits above the words)
+const vistaPoint = island.toWorld(crystalAnchor.x, 4, crystalAnchor.u + 40);
+const doorFocus = doorPlacements.map((door) => {
+  const a = doorAnchor(door);
+  return { u: door.u, point: island.toWorld(a.x, a.y + ISLAND.doors.size[1] * 0.5 * door.scale, a.u) };
+});
 
 /** Camera position + look-at at scroll progress p. Returns { s, bank } (bank -1..1). */
 const out = { s: 0, bank: 0 };
 export function sampleJourney(p, position, target) {
   const s = pace(p);
   curve.getPointAt(s, position);
-  // down the tube; past the end, continue along the final tangent
-  const sa = s + lookAheadS;
+  const dCam = tubeDistance(s);
+  // down the tube; past the end, continue along the final tangent (and
+  // further ahead over the island: a calmer gaze)
+  const look = JOURNEY.lookAhead + (ISLAND.lookAhead - JOURNEY.lookAhead) * smooth(D.tubeEnd, D.exit + 20, dCam);
+  const sa = s + metres(look);
   if (sa <= 1) curve.getPointAt(sa, ahead);
   else ahead.copy(endPoint).addScaledVector(endTangent, (sa - 1) * pathLength);
+  // the dive's sway (live): the camera drifts, its aim along the tunnel's
+  // axis (VOID.swayLook 0) or along its own path (1)
+  position.x += swayAt(dCam);
+  ahead.x += swayAt(tubeDistance(Math.min(sa, 1))) * VOID.swayLook;
   const wPortal = 1 - smooth(marks.heroEnd, marks.portal, s);
   // (fades out before the camera reaches where the boulder stood, 6.65 m on)
   const wBoulder = smooth(marks.stop - metres(24), marks.stop - metres(2), s) * (1 - smooth(marks.stop + metres(0.3), marks.stop + metres(4), s));
   target.copy(ahead).lerp(portalFocus, wPortal).lerp(boulderFocus, wBoulder);
+  if (dCam > D.tubeEnd) {
+    // the reveal glide looks out towards the far end of the island
+    const wVista = ISLAND.vista * smooth(D.tubeEnd + 5, D.exit + 25, dCam) * (1 - smooth(D.flare - 10, D.streamStart, dCam));
+    target.lerp(vistaPoint, wVista);
+    // a glance at each door as it comes up (more on narrow screens, where they sit at the edges)
+    const u = uOf(dCam);
+    const glance = ISLAND.glance * (heroState.camera.aspect < 1 ? 1.8 : 1);
+    for (const door of doorFocus) {
+      const w = glance * Math.exp(-(((u - (door.u - 11)) / 9) ** 2));
+      if (w > 0.002) target.lerp(glanceAt.copy(door.point), w);
+    }
+    // and settles on the particle crystal at the end
+    target.lerp(crystalFocusWorld, smooth(D.contact - 45, D.contact - 3, dCam));
+  }
   // lean into each sway of the dive (signed: -1 … 1)
   out.s = s;
   const d = tubeDistance(s);
-  out.bank = d > 0 ? -swaying(d) * Math.sin(swayPhase(d)) : 0;
+  out.bank = d > 0 && VOID.sway > 0 ? -swaying(d) * Math.sin(swayPhase(d)) : 0;
   return out;
 }
+
+/** Camera's island coordinate u (metres downstream) at path fraction s — negative before the stream. */
+export const streamUAt = (s) => uOf(tubeDistance(s));
+/** Tube distances (m) of the stages (see D). */
+export const tubeStages = D;
 
 /** Scroll progress at which the camera's z first passes `z` (hero → portal part only). */
 export function progressAtZ(z) {

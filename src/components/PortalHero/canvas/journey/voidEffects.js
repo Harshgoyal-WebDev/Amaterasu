@@ -128,7 +128,7 @@ export function createSmoke(density) {
   const [sizeMin, sizeMax] = TUNNEL.smokeSize;
   const rnd = mulberry32(TUNNEL.seed + 307);
   const s0 = marks.voidStart;
-  const s1 = 1;
+  const s1 = marks.tubeEnd;
   const iCenter = new Float32Array(count * 3);
   const iSize = new Float32Array(count);
   const iSeed = new Float32Array(count);
@@ -196,6 +196,7 @@ uniform vec3  uAxis;    // down the fall
 uniform vec3  uColor;
 uniform vec3  uGlow;
 uniform float uIntensity;
+uniform float uFade;
 varying vec3 vDir;
 // seamless clouds on the sphere of directions (tri-planar, no wrap seam)
 float clouds(vec3 d) {
@@ -217,7 +218,7 @@ void main() {
   float heart = smoothstep(0.9, 0.995, along);
   vec3 col = mix(uColor, uGlow, cloud * ring) * (0.12 + cloud) * (0.35 + 0.65 * ring);
   col *= 1.0 - heart * 0.85;
-  gl_FragColor = vec4(col * uIntensity, 1.0);
+  gl_FragColor = vec4(col * uIntensity * uFade, 1.0);
 }
 `;
 
@@ -229,6 +230,7 @@ export function createNebula() {
     uColor: { value: new THREE.Color(VOID.nebulaColor) },
     uGlow: { value: new THREE.Color(VOID.nebulaGlow) },
     uIntensity: { value: VOID.nebula },
+    uFade: { value: 1 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms: { ...voidUniforms, ...u },

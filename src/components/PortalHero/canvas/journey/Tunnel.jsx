@@ -22,7 +22,7 @@ const WORLD_UP = new THREE.Vector3(0, 1, 0);
 function placeRocks(density) {
   const rnd = mulberry32(TUNNEL.seed);
   const s0 = marks.voidStart;
-  const s1 = 1;
+  const s1 = marks.tubeEnd; // the rock tunnel ends here (the island follows)
   const [rMin, rMax] = TUNNEL.radius;
   const T = new THREE.Vector3();
   const N = new THREE.Vector3();
@@ -38,7 +38,9 @@ function placeRocks(density) {
       B.crossVectors(N, T).normalize();
       const angle = rnd() * Math.PI * 2;
       const scale = type.scale[0] + Math.pow(rnd(), 1.5) * (type.scale[1] - type.scale[0]);
-      const r = Math.max(type.clearance * (0.6 + 0.4 * scale), rMin + Math.pow(rnd(), 0.8) * (rMax - rMin));
+      // (towards the tunnel's exit the rocks spread out into open space)
+      const spread = 1 + 1.6 * Math.max(0, (s - (s1 - 40 / pathLength)) / (40 / pathLength));
+      const r = Math.max(type.clearance * (0.6 + 0.4 * scale), rMin + Math.pow(rnd(), 0.8) * (rMax - rMin)) * spread;
       const position = behindWall(
         curve.getPointAt(s).addScaledVector(N, Math.cos(angle) * r).addScaledVector(B, Math.sin(angle) * r),
         scale * 1.2,
@@ -145,7 +147,7 @@ function buildDust(count) {
   const sizes = new Float32Array(count);
   const p = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
-    curve.getPointAt(s0 + rnd() * (1 - s0), p);
+    curve.getPointAt(s0 + rnd() * (marks.tubeEnd - s0), p);
     const r = 0.6 + Math.pow(rnd(), 0.7) * 12;
     const a = rnd() * Math.PI * 2;
     const h = (rnd() - 0.5) * 6;
@@ -185,6 +187,7 @@ export default function Tunnel({ density = 1 }) {
     true,
   );
   const version = useConfigVersion("TUNNEL"); // structure edits rebuild
+  const root = useRef(null);
   const rocks = useRef(null);
   const nebulaMesh = useRef(null);
 
@@ -241,6 +244,7 @@ export default function Tunnel({ density = 1 }) {
       update(time, pixel, width, height) {
         const j = heroState.journey;
         voidUniforms.uReveal.value = j.reveal;
+        nebula.material.uniforms.uFade.value = 1 - j.island * j.island; // lingers, then gives way to the island's sky
         voidUniforms.uVeil.value = VOID.peek + (1 - VOID.peek) * j.reveal;
         voidUniforms.uTime.value = time;
         voidUniforms.uPixel.value = pixel;
@@ -291,14 +295,18 @@ export default function Tunnel({ density = 1 }) {
   useEffect(() => () => system.dispose(), [system]);
 
   useFrame(({ camera, size, gl }) => {
-    rocks.current.visible = heroState.journey.tunnel;
+    // past the tunnel's exit (the island): nothing of it is drawn or updated
+    const on = heroState.journey.tunnel;
+    root.current.visible = on;
+    if (!on) return;
+    rocks.current.visible = on;
     nebulaMesh.current.position.copy(camera.position); // backdrop always around the camera
     const pixel = size.height * gl.getPixelRatio() * camera.projectionMatrix.elements[5] * 0.5;
     system.update(heroState.time, pixel, size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
   });
 
   return (
-    <group>
+    <group ref={root}>
       <mesh ref={nebulaMesh} geometry={system.nebula.geometry} material={system.nebula.material} frustumCulled={false} renderOrder={-1} />
       <group ref={rocks}>
         {system.meshes.map((mesh, k) => (

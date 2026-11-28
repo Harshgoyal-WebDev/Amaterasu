@@ -300,8 +300,8 @@ export default function PortalParticleNetwork({ quality, interactive = true }) {
     // it, but keep the cursor fluid (liquid glass) alive for the whole journey
     const j = heroState.journey;
     group.current.visible = j.hero;
-    // the cursor fluid rests while the boulder's skills are being uncovered
-    system.update(state, delta, interactive && !(j.arrived && !j.broken), group.current.visible);
+    // the cursor fluid rests while the boulder's skills are being uncovered, and under the pond's water
+    system.update(state, delta, interactive && !(j.arrived && !j.broken) && j.underwater < 0.3, group.current.visible);
   });
 
   return (

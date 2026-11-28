@@ -7,6 +7,7 @@ import Atmosphere from "./Atmosphere";
 import CameraRig from "./CameraRig";
 import Effects from "./Effects";
 import FxClock from "./FxClock";
+import Island from "./island/Island";
 import JourneyWarmup from "./journey/JourneyWarmup";
 import SkillsBoulder from "./journey/SkillsBoulder";
 import Tunnel from "./journey/Tunnel";
@@ -30,6 +31,7 @@ import PortalWater from "./water/PortalWater";
  *   — journey (loaded once the hero is on screen) —
  *   Tunnel                instanced rocks + dust along the fall
  *   SkillsBoulder         the monolith with its dusty, scratchable skills
+ *   Island                chapter 02: the Temporal Island — stream, project doors, contact portal
  *   JourneyWarmup         pre-uploads / pre-compiles all of the above
  *   Effects               liquid glass + portal-crossing warp + bloom + tone mapping
  *
@@ -56,6 +58,7 @@ export default function PortalScene({ quality, parallax, reducedMotion, onReady,
         <Suspense fallback={null}>
           <Tunnel density={quality.density} />
           <SkillsBoulder />
+          <Island quality={quality} />
           <JourneyWarmup />
         </Suspense>
       )}

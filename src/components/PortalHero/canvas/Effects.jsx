@@ -31,8 +31,9 @@ export default function Effects({ multisampling = 4, levels = 7, warpScale = 1 }
     glass.sync(fluidOutput, DISTORTION);
     // in the void: edge RGB split always, + edge motion blur with fall speed
     const j = heroState.journey;
-    const inVoid = j.void * j.motionFx * warpScale;
-    glass.syncWarp(j.warp * warpScale, j.speed * inVoid, VOID.chromatic * inVoid, VOID.edgeBlur * j.void, WARP, VOID);
+    // (calmer over the island: a little edge softness, barely any RGB split)
+    const inVoid = j.void * j.motionFx * warpScale * (1 - 0.75 * j.island);
+    glass.syncWarp(j.warp * warpScale, j.speed * inVoid, VOID.chromatic * inVoid, VOID.edgeBlur * j.void * (1 - 0.45 * j.island), WARP, VOID);
     const b = bloom.current;
     if (!b) return;
     b.intensity = POST.bloomIntensity * heroState.fx.glowIntensity;

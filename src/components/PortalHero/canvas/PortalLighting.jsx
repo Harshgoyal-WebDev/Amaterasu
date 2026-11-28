@@ -248,7 +248,7 @@ export default function PortalLighting() {
       // as they rush past; wash → the key light grazing the boulder.
       spill.current.position.copy(camera.position).add(camOffset.set(1.2, 1.6, -1.5).applyQuaternion(camera.quaternion));
       spill.current.color.set(VOID.lightColor);
-      spill.current.intensity = VOID.light * j.void;
+      spill.current.intensity = VOID.light * j.void * (1 - j.island); // (the island has its own light)
       spill.current.distance = VOID.lightDistance;
       const K = BOULDER.key;
       boulderPose.toWorld(keyOffset, wash.current.position); // offset in the boulder's own frame

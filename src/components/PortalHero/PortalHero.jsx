@@ -6,11 +6,14 @@ import { ATMOSPHERE, JOURNEY } from "./config";
 import useControlsEnabled from "./controls/useControlsEnabled";
 import usePointer from "./hooks/usePointer";
 import usePortalJourney from "./hooks/usePortalJourney";
+import IslandOverlay from "./ui/IslandOverlay";
+import SoundToggle from "./ui/SoundToggle";
 
 const PortalCanvas = dynamic(() => import("./canvas/PortalCanvas"), { ssr: false });
 // Leva panel — only downloaded when enabled (dev, or `?controls`).
 const PortalControls = dynamic(() => import("./controls/PortalControls"), { ssr: false });
 const TunnelControls = dynamic(() => import("./controls/TunnelControls"), { ssr: false });
+const SHOW_PORTAL_CONTROLS = false;
 
 /**
  * The portal journey: the corridor in WebGL with its fluid-driven particle
@@ -22,6 +25,8 @@ const TunnelControls = dynamic(() => import("./controls/TunnelControls"), { ssr:
  *
  *   z0  WebGL canvas
  *   z1  CSS vignette (cheap stand-in for post-processing)
+ *   z2  the island's words (project captions, the contact portal)
+ *   z3  sound on/off (the generative score, audio/portalMusic.js)
  */
 export default function PortalHero() {
   const sectionRef = useRef(null);
@@ -51,8 +56,11 @@ export default function PortalHero() {
               "radial-gradient(120% 95% at 50% 45%, transparent 50%, rgba(3,2,7,0.7) 100%), linear-gradient(to top, rgba(3,2,7,0.3), transparent 22%)",
           }}
         />
+        <IslandOverlay />
+        <SoundToggle />
       </div>
-      {showControls && <PortalControls />}
+      {/* (the portal hero's own panel: hidden for now) */}
+      {showControls && SHOW_PORTAL_CONTROLS && <PortalControls />}
       {showControls && <TunnelControls />}
     </section>
   );

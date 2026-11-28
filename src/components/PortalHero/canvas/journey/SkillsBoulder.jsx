@@ -255,16 +255,19 @@ function createBurst(scene) {
     const dir = new THREE.Vector3(home.x - centre.x, home.y - centre.y, 0);
     if (dir.lengthSq() < 1e-4) dir.set(rnd() - 0.5, rnd() - 0.5, 0);
     dir.normalize();
-    dir.z = (rnd() - 0.5) * 1.2; // forward / backward too
-    dir.normalize();
     // reach at least minRadius off the line of travel (so the camera passes clear)
-    const speed = Math.max(B.speed[0] + rnd() * (B.speed[1] - B.speed[0]), (B.minRadius * B.drag) / Math.max(Math.hypot(dir.x, dir.y), 0.4));
+    const speed = Math.max(B.speed[0] + rnd() * (B.speed[1] - B.speed[0]), B.minRadius * B.drag);
+    // ...and spread along the tunnel too: most on ahead, deep into it (the
+    // way the camera goes on), some back past the camera
+    const [zFar, zNear] = B.depth ?? [-8, 3];
+    const zReach = rnd() < 0.75 ? zFar * (0.25 + 0.75 * rnd()) : zNear * rnd();
     pieces.push({
       object: o,
       home,
       rest: o.quaternion.clone(),
       dir,
       speed,
+      zReach,
       axis: new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(),
       spin: B.spin[0] + rnd() * (B.spin[1] - B.spin[0]),
       drift: 0.1 + rnd() * 0.2,
@@ -276,6 +279,8 @@ function createBurst(scene) {
       const k = (1 - Math.exp(-B.drag * t)) / B.drag; // eased distance factor
       for (const pc of pieces) {
         pc.object.position.copy(pc.home).addScaledVector(pc.dir, pc.speed * k);
+        // (along the tunnel: the same easing, to its own depth)
+        pc.object.position.z += pc.zReach * k * B.drag;
         q.setFromAxisAngle(pc.axis, pc.spin * k + pc.drift * t);
         pc.object.quaternion.copy(q).multiply(pc.rest);
       }
@@ -375,6 +380,8 @@ function createBoulder(scene, masks, clean) {
       const target = sinceBurst >= 0 ? C.reach * 1.4 : C.reach * uncovered;
       s.spread += (target - s.spread) * (1 - Math.exp(-2.2 * dt));
       uniforms.uSpread.value = s.spread;
+      uniforms.uEngrave.value = BOULDER.engrave;
+      uniforms.uEngraveShade.value = BOULDER.engraveShade;
       uniforms.uCrackGlow.value = C.glow * (sinceBurst >= 0 ? 1 + 1.5 * Math.exp(-Math.pow((sinceBurst - BOULDER.burst.delay) * 2, 2)) : 1);
 
       // the burst: after a beat, the fragments fly; then the scroll carries on

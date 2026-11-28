@@ -34,6 +34,8 @@ export function patchBoulderMaterial(material, { masks, clean, reveal }) {
     uCrackColor: { value: new THREE.Color(BOULDER.crack.color) },
     uCrackGlow: { value: BOULDER.crack.glow },
     uSeamBoost: { value: BOULDER.crack.seams },
+    uEngrave: { value: BOULDER.engrave }, // m: the carving's depth
+    uEngraveShade: { value: BOULDER.engraveShade },
   };
   material.emissiveIntensity = BOULDER.emissive;
   material.onBeforeCompile = (shader) => {
@@ -59,7 +61,20 @@ uniform vec3  uCrackCentre;
 uniform vec3  uCrackColor;
 uniform float uCrackGlow;
 uniform float uSeamBoost;
-varying vec3  vBWorld;`,
+uniform float uEngrave;
+uniform float uEngraveShade;
+varying vec3  vBWorld;
+// a height (m, from the screen-space change of uv-sampled masks) bent into
+// the normal: the carving's walls catch the light and fall into shadow
+vec3 jBump(vec3 surfPos, vec3 n, float h, float faceDir) {
+  vec3 dpdx = dFdx(surfPos);
+  vec3 dpdy = dFdy(surfPos);
+  vec3 r1 = cross(dpdy, n);
+  vec3 r2 = cross(n, dpdx);
+  float det = dot(dpdx, r1) * faceDir;
+  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  return normalize(abs(det) * n - grad);
+}`,
       )
       .replace(
         "#include <map_fragment>",
@@ -69,7 +84,17 @@ varying vec3  vBWorld;`,
   float jRev = jFront * texture2D(tReveal, vec2(vMapUv.x, vMapUv.y / uVMax)).r;
   float jEng = max(jMask.a, jMask.r) * jFront; // logos + names (+ faint runic trim)
   diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(tClean, vMapUv).rgb, jRev);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uDustColor, jMask.b * jFront * (1.0 - jRev) * 0.45);`,
+  diffuseColor.rgb = mix(diffuseColor.rgb, uDustColor, jMask.b * jFront * (1.0 - jRev) * 0.45);
+  // carved into the stone, not printed on it: the floor of the cut in shadow
+  float jCut = smoothstep(0.15, 0.6, jEng);
+  diffuseColor.rgb *= 1.0 - jCut * uEngraveShade;`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        /* glsl */ `#include <normal_fragment_maps>
+  // the carving's depth: its walls bend the normal (lit on one side, in
+  // shadow on the other) — the logos and names sit in the stone
+  if (uEngrave > 0.0 && jFront > 0.5) normal = jBump(-vViewPosition, normal, -jCut * uEngrave, faceDirection);`,
       )
       .replace(
         "#include <emissivemap_fragment>",
@@ -84,10 +109,14 @@ varying vec3  vBWorld;`,
   #ifdef USE_AOMAP
     jAo = texture2D(aoMap, vAoMapUv).r;
   #endif
-  float jCrack = max(jMask.g, smoothstep(0.8, 0.4, jAo)) * (1.0 - jEng);
+  // (only the cracks themselves glow: the baked crack glow, and the deepest,
+  // narrowest crevices — not every hollow of the stone's surface)
+  // (the crack network: the stone's cell outlines in the AO bake, on the
+  // inscribed front)
+  float jCrack = max(jMask.g, smoothstep(0.86, 0.6, jAo) * jFront) * (1.0 - smoothstep(0.05, 0.3, jEng));
   float jPulse = 0.85 + 0.15 * sin(uTime * 2.0 - jDist * 3.0);
-  totalEmissiveRadiance *= jLit * (1.0 + jFrontGlow * 1.5) * uSeamBoost;
-  totalEmissiveRadiance += uCrackColor * jCrack * (jLit + jFrontGlow * 1.2) * uCrackGlow * jPulse;
+  totalEmissiveRadiance *= jLit * (1.0 + jFrontGlow * 1.5) * uSeamBoost * (1.0 - jEng);
+  totalEmissiveRadiance += uCrackColor * jCrack * (jLit + jFrontGlow * 1.6) * uCrackGlow * jPulse;
   float jBreath = 0.5 + 0.5 * sin(uTime * 1.3);
   totalEmissiveRadiance += uGlowColor * jEng * (jRev * uGlow + (1.0 - jRev) * uHint * jBreath);`,
       );

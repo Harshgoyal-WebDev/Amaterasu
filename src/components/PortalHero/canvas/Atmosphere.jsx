@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { ATMOSPHERE, HAZE_RIG, JOURNEY, MIST_RIG, PORTAL, VOID } from "../config";
+import { ATMOSPHERE, HAZE_RIG, ISLAND_LOOK, JOURNEY, MIST_RIG, PORTAL, VOID } from "../config";
 import { heroState } from "../state";
 import { getNoiseTexture } from "./noiseTexture";
 
@@ -75,6 +75,7 @@ const additive = {
   toneMapped: false,
 };
 const portalBase = new THREE.Vector3(PORTAL.center[0], 0.4, PORTAL.faces.rim);
+const islandFogColor = new THREE.Color();
 
 /** Low violet mist hugging the floor (camera-facing soft planes). */
 function Mist() {
@@ -171,7 +172,17 @@ export default function Atmosphere() {
     background.current.set(ATMOSPHERE.background);
     fog.current.color.set(ATMOSPHERE.fogColor);
     const voidFog = ATMOSPHERE.fogDensity + (VOID.fog - ATMOSPHERE.fogDensity) * j.void;
-    fog.current.density = voidFog + (JOURNEY.fog.arrival - voidFog) * j.arrival * j.void;
+    const tunnelFog = voidFog + (JOURNEY.fog.arrival - voidFog) * j.arrival * j.void;
+    // the island: thick haze as it first appears out of the clouds, thinning as it is revealed
+    const islandFog = ISLAND_LOOK.revealFog + (ISLAND_LOOK.fog - ISLAND_LOOK.revealFog) * j.islandReveal;
+    fog.current.density = tunnelFog + (islandFog - tunnelFog) * j.island;
+    if (j.island > 0) fog.current.color.lerp(islandFogColor.set(ISLAND_LOOK.fogColor), j.island);
+    // under the pond's surface: a deep violet murk, the background too (no sky down there)
+    if (j.underwater > 0) {
+      fog.current.density += (ISLAND_LOOK.underwaterFog - fog.current.density) * j.underwater;
+      fog.current.color.lerp(islandFogColor.set(ISLAND_LOOK.underwaterColor), j.underwater);
+      background.current.lerp(islandFogColor, j.underwater);
+    }
   });
   return (
     <>

@@ -1,0 +1,719 @@
+{
+  "tags": [
+    "Branding",
+    "Design",
+    "Visual Identity",
+    "Promotional",
+    "Signage",
+    "Digital",
+    "Marketing",
+    "Video"
+  ],
+  "projects": [
+    {
+      "slug": "lume-app",
+      "client": "Lume",
+      "title": "Launching the app across 300 screens",
+      "tags": [
+        "Digital",
+        "Marketing"
+      ],
+      "cover": "/bispo/media/projects/lume-app/cover.webp",
+      "coverVideo": "/bispo/media/projects/lume-app/cover.mp4",
+      "gallery": [
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/lume-app/01.mp4",
+          "poster": "/bispo/media/projects/lume-app/01-poster.webp",
+          "w": 1400,
+          "h": 788
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/lume-app/02.mp4",
+          "poster": "/bispo/media/projects/lume-app/02-poster.webp",
+          "w": 1400,
+          "h": 788
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/lume-app/03.mp4",
+          "poster": "/bispo/media/projects/lume-app/03-poster.webp",
+          "w": 1400,
+          "h": 788
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/lume-app/04.jpg",
+          "w": 1400,
+          "h": 788
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/lume-app/05.mp4",
+          "poster": "/bispo/media/projects/lume-app/05-poster.webp",
+          "w": 1400,
+          "h": 788
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/lume-app/06.webp",
+          "w": 1200,
+          "h": 676
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/lume-app/07.gif",
+          "w": 600,
+          "h": 600
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/lume-app/08.mp4",
+          "poster": "/bispo/media/projects/lume-app/08-poster.webp",
+          "w": 1400,
+          "h": 788
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/lume-app/09.mp4",
+          "poster": "/bispo/media/projects/lume-app/09-poster.webp",
+          "w": 1400,
+          "h": 788
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/lume-app/10.mp4",
+          "poster": "/bispo/media/projects/lume-app/10-poster.webp",
+          "w": 600,
+          "h": 600
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/lume-app/11.mp4",
+          "poster": "/bispo/media/projects/lume-app/11-poster.webp",
+          "w": 1400,
+          "h": 788
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/lume-app/12.jpg",
+          "w": 1200,
+          "h": 676
+        }
+      ],
+      "featured": true,
+      "hero": "/bispo/media/projects/lume-app/hero.webp",
+      "heroVideo": "/bispo/media/projects/lume-app/hero.mp4"
+    },
+    {
+      "slug": "casa-aurora",
+      "client": "Casa Aurora",
+      "title": "A hotel identity shaped by the light of the coast",
+      "tags": [
+        "Branding",
+        "Visual Identity",
+        "Signage"
+      ],
+      "cover": "/bispo/media/projects/casa-aurora/cover.webp"
+    },
+    {
+      "slug": "morro-cafe",
+      "client": "Morro Café",
+      "title": "Packaging that tastes like the mountain it comes from",
+      "tags": [
+        "Design",
+        "Promotional"
+      ],
+      "cover": "/bispo/media/projects/morro-cafe/cover.webp",
+      "gallery": [
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/01.webp",
+          "w": 1400,
+          "h": 716
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/02.webp",
+          "w": 1400,
+          "h": 1800
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/03.webp",
+          "w": 1400,
+          "h": 484
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/04.webp",
+          "w": 1400,
+          "h": 1050
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/05.webp",
+          "w": 1400,
+          "h": 1800
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/06.jpg",
+          "w": 808,
+          "h": 632
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/07.webp",
+          "w": 1200,
+          "h": 1392
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/08.webp",
+          "w": 1400,
+          "h": 1800
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/09.webp",
+          "w": 1400,
+          "h": 1066
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/10.webp",
+          "w": 1400,
+          "h": 800
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/11.webp",
+          "w": 1400,
+          "h": 810
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/12.webp",
+          "w": 1400,
+          "h": 1800
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/13.webp",
+          "w": 1400,
+          "h": 1800
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/14.webp",
+          "w": 1400,
+          "h": 1800
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/morro-cafe/15.webp",
+          "w": 1400,
+          "h": 1012
+        }
+      ]
+    },
+    {
+      "slug": "vento-sul",
+      "client": "Vento Sul",
+      "title": "Wayfinding for a 40,000 m² logistics campus",
+      "tags": [
+        "Signage",
+        "Design"
+      ],
+      "cover": "/bispo/media/projects/vento-sul/cover.jpg"
+    },
+    {
+      "slug": "bar-pixel",
+      "client": "Bar Pixel",
+      "title": "Neon, menus and a mascot for a São Paulo bar",
+      "tags": [
+        "Visual Identity",
+        "Signage",
+        "Design"
+      ],
+      "cover": "/bispo/media/projects/bar-pixel/cover.webp",
+      "coverVideo": "/bispo/media/projects/bar-pixel/cover.mp4",
+      "gallery": [
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/bar-pixel/01.mp4",
+          "poster": "/bispo/media/projects/bar-pixel/01-poster.webp",
+          "w": 600,
+          "h": 750
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/bar-pixel/02.webp",
+          "w": 1400,
+          "h": 1750
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/bar-pixel/03.mp4",
+          "poster": "/bispo/media/projects/bar-pixel/03-poster.webp",
+          "w": 600,
+          "h": 750
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/bar-pixel/04.mp4",
+          "poster": "/bispo/media/projects/bar-pixel/04-poster.webp",
+          "w": 600,
+          "h": 750
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/bar-pixel/05.mp4",
+          "poster": "/bispo/media/projects/bar-pixel/05-poster.webp",
+          "w": 1080,
+          "h": 1350
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/bar-pixel/06.mp4",
+          "poster": "/bispo/media/projects/bar-pixel/06-poster.webp",
+          "w": 600,
+          "h": 750
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/bar-pixel/07.webp",
+          "w": 1400,
+          "h": 860
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/bar-pixel/08.webp",
+          "w": 1400,
+          "h": 860
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/bar-pixel/09.jpg",
+          "w": 880,
+          "h": 540
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/bar-pixel/10.mp4",
+          "poster": "/bispo/media/projects/bar-pixel/10-poster.webp",
+          "w": 1080,
+          "h": 1350
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/bar-pixel/11.mp4",
+          "poster": "/bispo/media/projects/bar-pixel/11-poster.webp",
+          "w": 1280,
+          "h": 786
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/bar-pixel/12.mp4",
+          "poster": "/bispo/media/projects/bar-pixel/12-poster.webp",
+          "w": 1276,
+          "h": 720
+        }
+      ],
+      "featured": true,
+      "hero": "/bispo/media/projects/bar-pixel/hero.webp",
+      "heroVideo": "/bispo/media/projects/bar-pixel/hero.mp4"
+    },
+    {
+      "slug": "lume",
+      "client": "Lume",
+      "title": "A fintech brand built to feel human",
+      "tags": [
+        "Branding",
+        "Digital",
+        "Visual Identity"
+      ],
+      "cover": "/bispo/media/projects/lume/cover.webp"
+    },
+    {
+      "slug": "festival-ipe",
+      "client": "Festival Ipê",
+      "title": "Twelve days of music, one living poster system",
+      "tags": [
+        "Promotional",
+        "Video",
+        "Marketing"
+      ],
+      "cover": "/bispo/media/projects/festival-ipe/cover.webp"
+    },
+    {
+      "slug": "terra-viva",
+      "client": "Terra Viva",
+      "title": "From farm to shelf: an organic food rebrand",
+      "tags": [
+        "Branding",
+        "Design"
+      ],
+      "cover": "/bispo/media/projects/terra-viva/cover.webp"
+    },
+    {
+      "slug": "oca",
+      "client": "Oca Arquitetura",
+      "title": "A quiet identity for a loud city",
+      "tags": [
+        "Visual Identity",
+        "Signage"
+      ],
+      "cover": "/bispo/media/projects/oca/cover.webp",
+      "coverVideo": "/bispo/media/projects/oca/cover.mp4",
+      "gallery": [
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/01.webp",
+          "w": 1400,
+          "h": 714
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/02.jpg",
+          "w": 600,
+          "h": 902
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/03.webp",
+          "w": 1400,
+          "h": 712
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/04.webp",
+          "w": 1400,
+          "h": 1874
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/05.webp",
+          "w": 1600,
+          "h": 1088
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/06.jpg",
+          "w": 600,
+          "h": 750
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/07.webp",
+          "w": 1400,
+          "h": 954
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/08.webp",
+          "w": 1400,
+          "h": 456
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/09.jpg",
+          "w": 600,
+          "h": 804
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/10.webp",
+          "w": 1400,
+          "h": 1750
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/11.webp",
+          "w": 1400,
+          "h": 876
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/12.webp",
+          "w": 1600,
+          "h": 1800
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/13.jpg",
+          "w": 600,
+          "h": 680
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/14.webp",
+          "w": 1175,
+          "h": 1766
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/15.webp",
+          "w": 1400,
+          "h": 1576
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/oca/16.mp4",
+          "poster": "/bispo/media/projects/oca/16-poster.webp",
+          "w": 600,
+          "h": 600
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/17.webp",
+          "w": 1400,
+          "h": 586
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/oca/18.webp",
+          "w": 1400,
+          "h": 1184
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/oca/19.mp4",
+          "poster": "/bispo/media/projects/oca/19-poster.webp",
+          "w": 1400,
+          "h": 694
+        }
+      ],
+      "featured": true,
+      "hero": "/bispo/media/projects/oca/hero.webp"
+    },
+    {
+      "slug": "casa-aurora-launch",
+      "client": "Casa Aurora",
+      "title": "The opening season campaign",
+      "tags": [
+        "Marketing",
+        "Video",
+        "Digital"
+      ],
+      "cover": "/bispo/media/projects/casa-aurora-launch/cover.jpg"
+    },
+    {
+      "slug": "mar-aberto",
+      "client": "Mar Aberto",
+      "title": "A swimwear label that moves like water",
+      "tags": [
+        "Branding",
+        "Promotional",
+        "Video"
+      ],
+      "cover": "/bispo/media/projects/mar-aberto/cover.jpg"
+    },
+    {
+      "slug": "rio-norte",
+      "client": "Rio Norte",
+      "title": "Storefront signage for a 60-store retail chain",
+      "tags": [
+        "Signage",
+        "Branding"
+      ],
+      "cover": "/bispo/media/projects/rio-norte/cover.webp",
+      "coverVideo": "/bispo/media/projects/rio-norte/cover.mp4",
+      "gallery": [
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/01.mp4",
+          "poster": "/bispo/media/projects/rio-norte/01-poster.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/02.mp4",
+          "poster": "/bispo/media/projects/rio-norte/02-poster.webp",
+          "w": 1920,
+          "h": 1080,
+          "controls": true
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/03.gif",
+          "w": 1400,
+          "h": 933
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/04.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/05.jpg",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/06.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/07.mp4",
+          "poster": "/bispo/media/projects/rio-norte/07-poster.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/08.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/09.webp",
+          "w": 1400,
+          "h": 980
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/10.mp4",
+          "poster": "/bispo/media/projects/rio-norte/10-poster.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/11.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/12.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/13.mp4",
+          "poster": "/bispo/media/projects/rio-norte/13-poster.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/14.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/15.gif",
+          "w": 1400,
+          "h": 933
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/16.mp4",
+          "poster": "/bispo/media/projects/rio-norte/16-poster.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/17.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/18.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/19.mp4",
+          "poster": "/bispo/media/projects/rio-norte/19-poster.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/20.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/21.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/22.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/23.mp4",
+          "poster": "/bispo/media/projects/rio-norte/23-poster.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/24.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "image",
+          "src": "/bispo/media/projects/rio-norte/25.webp",
+          "w": 1400,
+          "h": 934
+        },
+        {
+          "type": "video",
+          "src": "/bispo/media/projects/rio-norte/26.mp4",
+          "poster": "/bispo/media/projects/rio-norte/26-poster.webp",
+          "w": 1400,
+          "h": 934
+        }
+      ],
+      "featured": true,
+      "hero": "/bispo/media/projects/rio-norte/hero.webp",
+      "heroVideo": "/bispo/media/projects/rio-norte/hero.mp4"
+    },
+    {
+      "slug": "nuvem-saude",
+      "client": "Nuvem Saúde",
+      "title": "Making a health plan feel like care",
+      "tags": [
+        "Branding",
+        "Digital",
+        "Marketing"
+      ],
+      "cover": "/bispo/media/projects/nuvem-saude/cover.jpg"
+    },
+    {
+      "slug": "cine-sol",
+      "client": "Cine Sol",
+      "title": "Reopening a 1950s cinema with a new title sequence",
+      "tags": [
+        "Video",
+        "Visual Identity",
+        "Promotional"
+      ],
+      "cover": "/bispo/media/projects/cine-sol/cover.webp"
+    }
+  ]
+}
