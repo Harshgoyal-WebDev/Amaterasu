@@ -1,0 +1,23 @@
+/* The hero's stage: full screen normally. */
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/*
+ * Portrait phones and tablets: the artwork is a wide split-face, so lay the
+ * stage out landscape (screen height x screen width) and turn it 90deg
+ * clockwise. Holding the device sideways shows the whole picture upright.
+ * Keep ROTATE_QUERY in MaskRevealHero.jsx in sync with this media query.
+ */
+@media (orientation: portrait) and (any-pointer: coarse) {
+  .stage {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 100svh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
