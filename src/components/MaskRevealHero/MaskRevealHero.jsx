@@ -7,16 +7,9 @@ import RevealPlane from "./RevealPlane";
 
 /**
  * Full-viewport hero: one image on top, a second one revealed through a
- * liquid, cursor-driven mask with a fading trail.
- *
- * Letterboxed: black bars top and bottom leave a 16:9 (1920x1080) frame in the
- * middle. On screens already wider than 16:9 the bars keep a slim minimum so the
- * cinematic framing stays. On tall screens the bars are capped at 12% of the height
- * each, except that the frame never gets taller than 4:5: on a phone a taller frame
- * would crop the wide split-face artwork down to a thin strip around the seam.
+ * liquid, cursor-driven mask with a fading trail. The images cover the whole
+ * screen, with both split lines kept together (see imageLayout in RevealPlane).
  */
-const BAR_HEIGHT =
-  "clamp(2.5rem, calc((100svh - 56.25vw) / 2), max(12svh, calc((100svh - 125vw) / 2)))";
 
 export default function MaskRevealHero({
   baseSrc = "/mask-reveal/base.jpg",
@@ -132,14 +125,10 @@ export default function MaskRevealHero({
   return (
     <section
       ref={rootRef}
-      style={{ "--bar": BAR_HEIGHT }}
       className="relative h-svh w-full cursor-none touch-none select-none overflow-hidden bg-black text-white"
     >
-      {/* 16:9 frame between the bars */}
-      <div
-        ref={frameRef}
-        className="absolute inset-x-0 top-[var(--bar)] bottom-[var(--bar)] overflow-hidden"
-      >
+      {/* Full-screen frame */}
+      <div ref={frameRef} className="absolute inset-0 overflow-hidden">
         <Canvas
           className="!absolute inset-0"
           flat
@@ -170,21 +159,23 @@ export default function MaskRevealHero({
         >
           &ldquo;New mask, same task&rdquo;
         </p>
-      </div>
 
-      {/* Letterbox bars */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[var(--bar)] bg-black"
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[var(--bar)] items-center justify-center bg-black"
-      >
+        {/* Hint: top-centre from md up; on phones top-left on two short lines (no
+            "it across") so it clears the quote. Touch screens get drag/tap wording. */}
         <p
           data-reveal-fade
-          className="px-5 text-center font-sans text-[10px] uppercase tracking-[0.3em] text-white/60 md:text-xs md:tracking-[0.35em]"
+          className="pointer-events-none absolute left-5 top-5 font-sans text-[10px] uppercase leading-relaxed tracking-[0.3em] text-white/70 md:left-1/2 md:top-10 md:-translate-x-1/2 md:whitespace-nowrap md:text-xs md:tracking-[0.35em]"
         >
-          <span className="[@media(hover:none)]:hidden">Move to reveal &middot; Click to spill it across</span>
-          <span className="hidden [@media(hover:none)]:inline">Drag to reveal &middot; Tap to spill it across</span>
+          <span className="block md:inline">
+            <span className="[@media(hover:none)]:hidden">Move</span>
+            <span className="hidden [@media(hover:none)]:inline">Drag</span> to reveal
+          </span>
+          <span className="hidden md:inline"> &middot; </span>
+          <span className="block md:inline">
+            <span className="[@media(hover:none)]:hidden">Click</span>
+            <span className="hidden [@media(hover:none)]:inline">Tap</span> to spill
+            <span className="hidden md:inline"> it across</span>
+          </span>
         </p>
       </div>
 
