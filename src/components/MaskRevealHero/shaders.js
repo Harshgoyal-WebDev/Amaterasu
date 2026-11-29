@@ -74,8 +74,15 @@ export const compositeFragment = /* glsl */ `
   }
 
   // Cover the screen, with the image's split line (focusX) pinned to screen x = uSplitX.
+  // When the frame is wider than the image (landscape phones) the crop is vertical:
+  // centre it a little above the middle so the eyes stay in frame, but never past
+  // the image edge (with parallax room). On 16:9 and taller frames this is a no-op.
+  const float FOCUS_Y = 0.6;
   vec2 coverUv(vec2 uv, vec2 s, float zoom, float focusX) {
-    return vec2((uv.x - uSplitX) * s.x / zoom + focusX, (uv.y - 0.5) * s.y / zoom + 0.5);
+    float halfH = s.y / zoom * 0.5;
+    float m = PARALLAX * 1.2;
+    float cy = clamp(FOCUS_Y, min(0.5, halfH + m), max(0.5, 1.0 - halfH - m));
+    return vec2((uv.x - uSplitX) * s.x / zoom + focusX, (uv.y - 0.5) * s.y / zoom + cy);
   }
 
   // Catmull-Rom bicubic in 9 bilinear taps: much crisper than plain bilinear when

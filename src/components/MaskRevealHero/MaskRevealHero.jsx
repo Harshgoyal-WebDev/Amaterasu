@@ -11,13 +11,16 @@ import RevealPlane from "./RevealPlane";
  *
  * Letterboxed: black bars top and bottom leave a 16:9 (1920x1080) frame in the
  * middle. On screens already wider than 16:9 the bars keep a slim minimum so the
- * cinematic framing stays; on tall screens they are capped so the image isn't tiny.
+ * cinematic framing stays. On tall screens the bars are capped at 12% of the height
+ * each, except that the frame never gets taller than 4:5: on a phone a taller frame
+ * would crop the wide split-face artwork down to a thin strip around the seam.
  */
-const BAR_HEIGHT = "clamp(2.5rem, calc((100svh - 56.25vw) / 2), 22svh)";
+const BAR_HEIGHT =
+  "clamp(2.5rem, calc((100svh - 56.25vw) / 2), max(12svh, calc((100svh - 125vw) / 2)))";
 
 export default function MaskRevealHero({
   baseSrc = "/mask-reveal/base.jpg",
-  revealSrc = "/mask-reveal/reveal.webp",
+  revealSrc = "/mask-reveal/reveal.jpg",
   // Played when a spill starts: revealSound when spilling to the Doom image,
   // baseSound when spilling back to Iron Man. Missing files are skipped silently.
   baseSound = "/mask-reveal/audio/ironman.mp3",
@@ -75,6 +78,7 @@ export default function MaskRevealHero({
     const yTo = gsap.quickTo(cursor, "y", { duration: 0.45, ease: "power3.out" });
 
     const onMove = (e) => {
+      const touch = e.pointerType === "touch";
       const r = root.getBoundingClientRect();
       const lx = e.clientX - r.left;
       const ly = e.clientY - r.top;
@@ -86,17 +90,22 @@ export default function MaskRevealHero({
       p.y = 1 - (e.clientY - f.top) / f.height;
       p.inside = inside;
       p.moved = true;
+      if (touch) return; // no hover ring on touch screens
       xTo(lx);
       yTo(ly);
       gsap.to(cursor, { autoAlpha: inside ? 1 : 0, scale: inside ? 1 : 0.4, duration: 0.3 });
     };
-    const onDown = (e) => {
+    // "click" (not pointerdown) so on touch screens only a tap spills; a drag
+    // just moves the fluid.
+    const onClick = (e) => {
       const f = frame.getBoundingClientRect();
       const p = pointer.current;
       p.clickX = Math.min(1, Math.max(0, (e.clientX - f.left) / f.width));
       p.clickY = Math.min(1, Math.max(0, 1 - (e.clientY - f.top) / f.height));
       p.clickId += 1;
-      gsap.fromTo(cursor, { scale: 1.8 }, { scale: 1, duration: 0.6, ease: "expo.out" });
+      if (e.pointerType !== "touch") {
+        gsap.fromTo(cursor, { scale: 1.8 }, { scale: 1, duration: 0.6, ease: "expo.out" });
+      }
     };
     const onLeave = () => {
       pointer.current.inside = false;
@@ -104,11 +113,11 @@ export default function MaskRevealHero({
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
-    root.addEventListener("pointerdown", onDown);
+    root.addEventListener("click", onClick);
     document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
       window.removeEventListener("pointermove", onMove);
-      root.removeEventListener("pointerdown", onDown);
+      root.removeEventListener("click", onClick);
       document.documentElement.removeEventListener("pointerleave", onLeave);
     };
   }, []);
@@ -124,7 +133,7 @@ export default function MaskRevealHero({
     <section
       ref={rootRef}
       style={{ "--bar": BAR_HEIGHT }}
-      className="relative h-svh w-full cursor-none overflow-hidden bg-black text-white"
+      className="relative h-svh w-full cursor-none touch-none select-none overflow-hidden bg-black text-white"
     >
       {/* 16:9 frame between the bars */}
       <div
@@ -152,10 +161,12 @@ export default function MaskRevealHero({
             This copy is for screen readers only. */}
         <h1 className="sr-only">Tony Stark / Victor Von Doom</h1>
 
-        {/* Bottom-right, same 20px / 40px inset as the WebGL heading so the two share a baseline. */}
+        {/* From md up: bottom-right with the WebGL heading's 40px inset, so the two share
+            a baseline. On phones there isn't room beside the heading, so it moves to the
+            top-right corner. */}
         <p
           data-reveal-fade
-          className="pointer-events-none absolute bottom-5 right-5 font-sans text-sm font-medium leading-none tracking-tight text-white/90 md:bottom-10 md:right-10 md:text-xl"
+          className="pointer-events-none absolute right-5 top-5 font-sans text-sm font-medium leading-none tracking-tight text-white/90 md:bottom-10 md:right-10 md:top-auto md:text-xl"
         >
           &ldquo;New mask, same task&rdquo;
         </p>
@@ -170,9 +181,10 @@ export default function MaskRevealHero({
       >
         <p
           data-reveal-fade
-          className="font-sans text-[10px] uppercase tracking-[0.35em] text-white/60 md:text-xs"
+          className="px-5 text-center font-sans text-[10px] uppercase tracking-[0.3em] text-white/60 md:text-xs md:tracking-[0.35em]"
         >
-          Move to reveal &middot; Click to spill it across
+          <span className="[@media(hover:none)]:hidden">Move to reveal &middot; Click to spill it across</span>
+          <span className="hidden [@media(hover:none)]:inline">Drag to reveal &middot; Tap to spill it across</span>
         </p>
       </div>
 

@@ -262,14 +262,19 @@ export class FluidSim {
 
     // 2. splat cursor force on top of vel1 (additive, no clear)
     const fu = this.force.material.uniforms;
-    const sx = o.cursorSize * this.cellScale.x;
+    // The brush is square in clip space, i.e. as tall as it is wide only on a
+    // square screen. Landscape keeps the reference's slightly wide brush; on
+    // portrait (phones, upright tablets) widen it so it stays round, sized by height.
+    const aspect = this.fboSize.x / this.fboSize.y;
+    const widen = aspect < 1 ? 1 / aspect : 1;
+    const sx = o.cursorSize * this.cellScale.x * widen;
     const sy = o.cursorSize * this.cellScale.y;
     fu.force.value.set((mouseDelta.x / 2) * o.mouseForce, (mouseDelta.y / 2) * o.mouseForce);
     fu.center.value.set(
       THREE.MathUtils.clamp(mouse.x, -1 + sx + this.cellScale.x * 2, 1 - sx - this.cellScale.x * 2),
       THREE.MathUtils.clamp(mouse.y, -1 + sy + this.cellScale.y * 2, 1 - sy - this.cellScale.y * 2)
     );
-    fu.scale.value.set(o.cursorSize, o.cursorSize);
+    fu.scale.value.set(o.cursorSize * widen, o.cursorSize);
     this.render(gl, this.force, fbos.vel1, false);
 
     // 3. divergence of vel1
